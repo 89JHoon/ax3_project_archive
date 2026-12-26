@@ -2,9 +2,9 @@ import os
 from secrets import token_urlsafe
 from fastapi import FastAPI, HTTPException, Request, Response, Depends
 from pydantic import BaseModel, Field, HttpUrl
-from typing import Optional, List
+from typing import Literal, Optional, List
 from pydantic import field_validator
-from sqlalchemy import JSON, create_engine, Column, Integer, String, Boolean, ForeignKey, select
+from sqlalchemy import inspect, text, JSON, create_engine, Column, Integer, String, Boolean, ForeignKey, select
 from sqlalchemy.orm import declarative_base, Session
 
 url = os.getenv("DATABASE_URL", "sqlite:///archive.db").replace("postgresql://","postgresql+psycopg://")
@@ -82,7 +82,16 @@ class Comment(Base):
     body = Column(String)
     parent = Column(ForeignKey("comments.id"))
 
+    category = Column(String(12), nullable=False, server_default="question")
+
+
 Base.metadata.create_all(engine)
+# Existing archives predate categories. All prior threads were questions.
+with engine.begin() as connection:
+    if "category" not in {col["name"] for col in inspect(connection).get_columns("comments")}:
+        connection.execute(text(
+            "ALTER TABLE comments ADD COLUMN category VARCHAR(12) NOT NULL DEFAULT 'question'"
+        ))
 with Session(engine) as db:
     if url.startswith("sqlite") and not db.scalar(select(Project)):
         for i,(title,team,desc) in enumerate([
@@ -108,7 +117,7 @@ def archive(request: Request, db=Depends(session)):
     projects = []
     for p in db.scalars(select(Project).where(Project.published).order_by(Project.id.desc())):
         likes = list(db.scalars(select(Like.visitor).where(Like.project==p.id)))
-        comments = db.execute(select(Comment.id,Comment.body,Comment.parent,Visitor.name)
+        comments = db.execute(select(Comment.id,Comment.body,Comment.parent,Comment.category,Visitor.name)
             .join(Visitor,Visitor.token==Comment.visitor).where(Comment.project==p.id).order_by(Comment.id))
         projects.append(dict(project=project_data(db,p),likes=len(likes),liked=token in likes,comments=comments.mappings().all()))
     return {"name":user.name if user else "", "items":projects}
@@ -116,6 +125,7 @@ def archive(request: Request, db=Depends(session)):
 class Action(BaseModel):
     name: str = Field("",max_length=24)
     body: str = Field("",max_length=800)
+    category: Literal["question", "cheer", "suggestion"] = "question"
     parent: int = 0
     like: bool = False
 
@@ -142,11 +152,13 @@ def participate(pid:int, a:Action, request:Request, response:Response, db=Depend
     else:
         if not a.body.strip():
             raise HTTPException(422)
+        category = a.category
         if a.parent:
             parent = db.get(Comment,a.parent)
             if not parent or parent.project!=pid:
                 raise HTTPException(400)
-        db.add(Comment(project=pid,visitor=token,body=a.body.strip(),parent=a.parent or None))
+            category = parent.category
+        db.add(Comment(project=pid,category=category,visitor=token,body=a.body.strip(),parent=a.parent or None))
     db.commit()
     return True
 

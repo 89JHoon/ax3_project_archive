@@ -62,11 +62,18 @@ class DetailsTest(unittest.TestCase):
                     (b,'','첫 댓글',1),(c,'수아','두 번째 댓글',1),
                     (a,'','추가 질문',3),(c,'','추가 답변',5),
                     (a,'','다른 질문의 댓글',2),(b,'','두 번째 답글',3)]:
-                    client.post('/participate/1',json=dict(name=name,body=body,parent=parent)).raise_for_status()
+                    client.post('/participate/1',json=dict(name=name,body=body,parent=parent,category='cheer' if body=='첫 질문' else 'question')).raise_for_status()
                 data = c.get('/archive').json()['items']
                 comments = next(i['comments'] for i in data if i['project']['id']==1)
                 self.assertEqual([i['parent'] for i in comments],[None,None,1,1,3,5,2,3])
                 self.assertEqual([i['name'] for i in comments],['민수','지우','지우','수아','민수','수아','민수','지우'])
+                self.assertEqual([i['category'] for i in comments],
+                                 ['cheer','question','cheer','cheer','cheer','cheer','question','cheer'])
+                self.assertEqual(a.post('/participate/1',json=dict(body='bad',category='other')).status_code,422)
+                a.post('/participate/1',json={'category':'suggestion','body':'제안'}).raise_for_status()
+                b.post('/participate/1',json={'parent':9,'body':'동의해요'}).raise_for_status()
+                updated = next(i['comments'] for i in c.get('/archive').json()['items'] if i['project']['id']==1)
+                self.assertEqual([i['category'] for i in updated[-2:]],['suggestion','suggestion'])
                 for pid,parent in [(2,3),(1,999)]:
                     self.assertEqual(c.post(f'/participate/{pid}',json=dict(body='bad',parent=parent)).status_code,400)
             engine.dispose()

@@ -4,19 +4,21 @@ import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,Heart,MessageCircle,Search,X} from 'lucide-react'
 
-import Discussion, {type Comment} from './Discussion'
+import Discussion, {type Comment, type Category} from './Discussion'
 type Item={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string|null,details:Details|null},likes:number,liked:boolean,comments:Comment[]}
 function Cover({item}:{item:Item}){
  const {cover,title}=item.project
  return <div className="cover" role="img" aria-label={title} style={cover.length===1?{backgroundPosition:[ '2.2%','51.3%','97.4%'][+cover]+' 63.85%'}:{backgroundImage:'url("'+cover+'")',backgroundSize:'cover',backgroundPosition:'center'}}/>
 }
-const questions=(i:Item)=>i.comments.filter(c=>!c.parent)
+const posts=(i:Item)=>i.comments.filter(c=>!c.parent)
 export default function Archive({projectId=0}:{projectId?:number}){
  const [items,set]=useState<Item[]>([]),[name,identify]=useState(''),[query,search]=useState(''),[stage,filter]=useState(0),[sort,order]=useState('최신순')
  const [id,open]=useState(0),[drafts,setDrafts]=useState<Record<number,string>>({}),[parent,reply]=useState(0),[pending,ask]=useState<null|{pid:number,like:boolean}>(null)
  const [error,warn]=useState(''),[busy,lock]=useState(false),[ready,loaded]=useState(false)
- const body=drafts[parent]??''
- function write(value:string){setDrafts(old=>({...old,[parent]:value}))}
+ const [category,setCategory]=useState<Category>('question')
+ const draftKey=parent || ({question:0,cheer:-1,suggestion:-2}[category])
+ const body=drafts[draftKey]??''
+ function write(value:string){setDrafts(old=>({...old,[draftKey]:value}))}
  async function load(){
   const r=await fetch('/api/archive',{cache:'no-store'})
   if(!r.ok)throw Error()
@@ -35,7 +37,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
   if(!name&&!visitor)return ask({pid,like})
   lock(true);warn('')
   try{
-   const r=await fetch('/api/participate/'+pid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:visitor,like,...(like?{}:{body,parent})})})
+   const r=await fetch('/api/participate/'+pid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:visitor,like,...(like?{}:{body,parent,category})})})
    if(r.status===401){identify('');ask({pid,like});return}
    if(!r.ok)throw Error()
    ask(null);if(!like){write('');reply(0)}
@@ -89,7 +91,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
  <span className="title">{p.title}</span>
  <span className="summary">{p.description}</span></Link>
  <div className="stats"><b>{p.team}팀{!p.link&&' · 예시'}</b>
- {like(i)}<Link aria-label="질문 보기" href={"/projects/"+p.id+"#questions"}><MessageCircle/>{questions(i).length}</Link></div>
+ {like(i)}<Link aria-label="응원, 질문, 제안 보기" href={"/projects/"+p.id+"#questions"}><MessageCircle/>{posts(i).length}</Link></div>
  </article>})}
  </section>
  {!visible.length&&<p>{ready?'검색 결과가 없어요.':'작품을 불러오는 중…'}</p>}
@@ -111,7 +113,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
  </div>
  </section>
  <ProjectDetails project={current.project}/>
- <Discussion comments={current.comments} name={name} busy={busy} parent={parent}
+ <Discussion category={category} setCategory={setCategory} comments={current.comments} name={name} busy={busy} parent={parent}
    reply={reply} body={body} write={write} submit={()=>act(projectId,false)}/>
 
  </>}
@@ -121,7 +123,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
  <section className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
  <button className="close" aria-label="닫기" onClick={()=>pending?ask(null):close()}><X/></button>
  {pending?<form onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get('visitor')).trim();if(v)act(pending.pid,pending.like,v)}}>
- <h2>처음 참여하시나요?</h2><p>이름을 이 브라우저에 30일간 기억해요. 좋아요를 누른 이름은 관리자만 보고, 질문과 댓글에는 이름이 공개돼요.</p>
+ <h2>처음 참여하시나요?</h2><p>이름을 이 브라우저에 30일간 기억해요. 좋아요를 누른 이름은 관리자만 보고, 응원, 질문, 제안과 댓글에는 이름이 공개돼요.</p>
  <input autoFocus name="visitor" placeholder="이름" required maxLength={24} pattern=".*\S.*"/>
  <button disabled={busy} className="solid">{pending.like?'좋아요 남기기':'등록하기'}</button></form>
  :<><h2>AX³ Project Archive</h2><p>AX Agentic AI 3기 수강생들이 다섯 차례에 걸쳐 만든 프로젝트를 모았어요. 작품을 열어 서비스를 살펴보고 궁금한 점을 남겨 주세요.</p></>}

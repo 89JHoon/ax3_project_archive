@@ -149,9 +149,6 @@ h1{margin:12px 0 8px;font-size:36px}.discover{margin:22px 0 0;padding:10px 13px;
 .share {margin-top:20px;text-decoration:underline;text-underline-offset:4px}
 .share:hover,.actions button:hover {color:white}
 .discussion {max-width:800px;margin:52px auto;scroll-margin-top:25px}
-.discussion form {border:1px solid #d6deea;border-radius:16px;padding:10px 12px 10px 18px;margin:18px 0}
-.discussion form:focus-within {border-color:#5274aa}
-.discussion form button {background:#101d33;color:white;padding:13px;border-radius:50%}
 .solid {background:#101d33;color:white}
 @media(max-width:760px){.detail{grid-template-columns:100%}.discussion{margin:30px auto}.topbar{font-size:13px}}
 
@@ -175,18 +172,49 @@ a.repo {color:#254c82;font-weight:650}
 .profile-grid {grid-template-columns:100%;gap:26px}
 }
 
-.discussion form {display:flex;align-items:flex-end;gap:10px;margin:10px 0}
-.discussion textarea {min-width:0;flex:1;outline:none;resize:vertical;line-height:1.6}
-.discussion button:disabled {opacity:.45}
-.conversation {border-top:1px solid #dce3ed;margin-top:26px;padding-top:22px}
-.conversation p {white-space:pre-wrap;color:#303e52;margin:6px 0}
-.question,.response {scroll-margin-top:24px;overflow-wrap:anywhere}
+.discussion {color:#12233d;border-top:1px solid #e2e8f1;padding-top:38px}
+.discussion h2 {font-size:26px;letter-spacing:-.04em}
+.discussion button {font-size:14px;font-weight:600;min-height:38px}
+.discussion button:disabled {opacity:.5}
+.filters,.post-types,.send-row,.author,.reply-context {display:flex;align-items:center;gap:10px}
+.filters {gap:24px;margin:16px 0 20px;border-bottom:1px solid #e6ebf1}
+.filters button {padding:0 1px 10px;color:#65748c;border-bottom:2px solid transparent}
+.filters [aria-pressed=true] {border-color:#13243e;color:#13243e}
+.filters span {font-size:12px;border-radius:12px;padding:1px 7px;background:#eef3fa}
+.composer,.conversation {padding:20px 24px;border-radius:20px;border:1px solid #dfe6f0;background:white;overflow-wrap:anywhere}
+.composer {box-shadow:0 6px 22px #16315909}
+.composer:focus-within {border-color:#96b5de}
+.post-types button,.author b {padding:0 13px;border-radius:30px;background:#f4f6f9;color:#52627a}
+.cheer[aria-pressed=true],.author .cheer {background:#ffebef;color:#ac3352}
+.question[aria-pressed=true],.author .question {background:#e4efff;color:#24559a}
+.post-types [aria-pressed=true] svg {fill:currentColor;fill-opacity:.14}
+.composer textarea {width:100%;outline:none;resize:vertical;line-height:1.65;margin:15px 0;font-size:16px}
+.send-row,.reply-context {justify-content:space-between}
+.send-row {border-top:1px solid #edf0f4;padding-top:14px}
+.send-row span,.empty-posts {font-size:13px;color:#68788f;word-break:keep-all}
+.send-row button {background:#142844;color:white;padding:0 16px;border-radius:12px;flex-shrink:0}
+.empty-posts {text-align:center;padding:28px 0}
+.conversation {margin-top:18px}
+.author span {display:grid;place-items:center;background:#eaf0f7;color:#314c71;width:34px;height:34px;border-radius:50%;flex-shrink:0}
+.author b {font-size:12px;padding:4px 10px;flex-shrink:0}
+.conversation p {white-space:pre-wrap;color:#263852;margin:12px 0;line-height:1.7}
+.post,.response {scroll-margin-top:24px}
 .conversation :target {background:#e6f1ff;border-radius:10px}
-.responses {margin:12px 0 0 14px;padding:16px 20px;background:#f5f8fc;border-radius:15px}
-.responses>b,.respond,.reply-context {font-size:14px;color:#395f92}
-.respond {padding:8px 0}
-.response {padding-top:12px}
-.response+.response {border-top:1px solid #dfe7ef;margin-top:8px}
-.quoted {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:#516580;margin-top:5px}
-.reply-context {display:flex;justify-content:space-between;gap:10px;margin-top:14px}
-.responses form {background:white}
+.fold,.respond,.reply-context {font-size:14px;color:#395f92}
+.fold {margin-top:8px}
+.responses {margin-top:8px;padding:2px 18px;background:#f5f8fc;border-radius:15px}
+.response {padding:16px 0 8px}
+.response+.response {border-top:1px solid #dfe7ef}
+.quoted {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:#516580;margin-top:10px}
+.conversation .composer {margin:12px 0;padding:12px}
+@media(max-width:600px){
+.composer,.conversation {padding:16px}
+.responses {padding:0 10px}
+.send-row button {padding:0 10px}
+.filters {gap:16px}
+}
+.suggestion[aria-pressed=true],.author .suggestion {background:#e2f6ef;color:#17644d}
+@media(max-width:480px){
+.post-types,.filters {gap:4px;justify-content:space-between}
+.post-types button {padding:0 7px;font-size:13px;gap:3px}
+}
