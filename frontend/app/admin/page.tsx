@@ -1,5 +1,6 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
+import CoverField from './CoverField'
 import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
 import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft } from 'lucide-react'
@@ -265,8 +266,10 @@ export default function Admin() {
           }),
         })
         checkAuth(r)
+        if (r.status === 413) throw Error('이미지가 너무 커요.')
         if (r.status === 422) {
           const detail = (await r.json()).detail
+          if (typeof detail === 'string') throw Error(detail)
           const field = detail?.[0]?.loc?.at(-1)
           throw Error(
             field === 'github'
@@ -667,20 +670,7 @@ export default function Admin() {
                         placeholder={p && !p.link ? '비워 두면 기존 예시 유지' : 'https://'}
                       />
                     </label>
-                    <label>
-                      대표 이미지 주소
-                      <input
-                        type="url"
-                        name="cover"
-                        required={!p || p.cover.startsWith('http')}
-                        placeholder={
-                          p && !p.cover.startsWith('http')
-                            ? '비워 두면 기존 이미지 유지'
-                            : 'https://'
-                        }
-                        defaultValue={p?.cover?.startsWith('http') ? p.cover : ''}
-                      />
-                    </label>
+                    <CoverField existing={p?.cover} />
                     <p>
                       각 항목은 한 줄에 하나씩 입력해 주세요. 팀원은 공개에 동의한 이름만 등록해
                       주세요.

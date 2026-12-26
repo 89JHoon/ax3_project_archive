@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 
+from ..application.images import normalize_image
 from ..application.service import ArchiveService, InvalidTopic
+from ..infrastructure.models import CoverImage
 from .auth import issue_token
 from .login import current_visitor, full_manager, manager
 from .login import router as login_router
@@ -57,8 +60,14 @@ async def save(
     access=Depends(manager),
     svc: ArchiveService = Depends(service),
 ):
-    if not pid and (not entry.link or not entry.cover):
+    if not pid and (not entry.link or not (entry.cover or entry.image)):
         raise HTTPException(422, "배포 주소와 대표 이미지 주소를 입력하세요.")
+    image = None
+    if entry.image:
+        try:
+            image = await run_in_threadpool(normalize_image, entry.image)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     try:
         return await svc.save(
             pid,
@@ -68,7 +77,8 @@ async def save(
                     key for key in ("link", "cover") if getattr(entry, key) is None
                 }
                 | ({"team_name"} - entry.model_fields_set),
-            ),
+            )
+            | {"image": image},
             access,
         )
     except InvalidTopic as exc:
@@ -114,3 +124,17 @@ async def save_topic(
     if result is None:
         raise HTTPException(404, "주제를 찾지 못했어요.")
     return result
+
+
+@router.get("/covers/{pid}")
+async def cover(pid: int, svc: ArchiveService = Depends(service)):
+    if not await svc.repo.published(pid):
+        raise HTTPException(404)
+    image = await svc.db.get(CoverImage, pid)
+    if not image:
+        raise HTTPException(404)
+    return Response(
+        image.data,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )

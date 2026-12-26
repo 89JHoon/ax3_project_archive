@@ -2,7 +2,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
-from .models import Comment, Like, Project, ProjectDetails, Student, Topic, Visitor
+from .models import (
+    Comment,
+    CoverImage,
+    Like,
+    Project,
+    ProjectDetails,
+    Student,
+    Topic,
+    Visitor,
+)
 
 
 class ArchiveRepository:
@@ -155,10 +164,18 @@ class ArchiveRepository:
             or (access[0] == "own" and project.owner != access[1])
         ):
             return None
+        image = fields.pop("image", None)
         for k, v in fields.items():
             setattr(project, k, v)
         self.db.add(project)
         await self.db.flush()
+        if image:
+            project.cover = f"/api/covers/{project.id}"
+            await self.db.merge(CoverImage(project=project.id, data=image))
+        elif "cover" in fields:
+            previous_image = await self.db.get(CoverImage, project.id)
+            if previous_image:
+                await self.db.delete(previous_image)
         if details is not None:
             previous = await self.db.get(ProjectDetails, project.id)
             data = {**(previous.data if previous else {}), **details}

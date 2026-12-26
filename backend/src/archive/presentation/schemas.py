@@ -71,6 +71,7 @@ class Entry(BaseModel):
 
     description: str
     link: Optional[HttpUrl] = None
+    image: Optional[str] = Field(None, max_length=4194304)
     cover: Optional[HttpUrl] = None
     published: bool = True
     details: Optional[Details] = None
