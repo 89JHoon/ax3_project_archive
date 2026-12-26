@@ -92,3 +92,24 @@ class ArchiveService:
                 message = Message.create(pid, body, category, parent, original)
                 track, role, permission = await self.repo.visitor_labels(token)
                 self.repo.add_message(pid, token, message, track, role)
+
+    async def activity(self, visitor):
+        track, role, permission = await self.repo.visitor_labels(visitor)
+        projects = await self.repo.projects(public=False, owner=visitor)
+        mine = [
+            {k: p[k] for k in ("id", "title", "published", "shared")}
+            for p in projects.values()
+            if not p["deleted"]
+            and (p["published"] or permission in ("admin", "own"))
+            and (not p["shared"] or permission in ("admin", "own"))
+        ]
+        liked, comments = await self.repo.activity(visitor)
+        return {
+            "name": await self.repo.visitor_name(visitor),
+            "track": track,
+            "role": role,
+            "permission": permission,
+            "projects": mine,
+            "likes": liked,
+            "comments": comments,
+        }

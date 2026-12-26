@@ -209,3 +209,25 @@ class ArchiveRepository:
             data = {**(previous.data if previous else {}), **details}
             await self.db.merge(ProjectDetails(project_id=project.id, data=data))
         return project.id
+
+    async def activity(self, visitor):
+        likes = await self.db.execute(
+            select(Project.id, Project.title)
+            .join(Like)
+            .where(Project.published, Like.visitor == visitor)
+            .order_by(Project.id.desc())
+        )
+        comments = await self.db.execute(
+            select(
+                Project.id,
+                Project.title,
+                Comment.id.label("cid"),
+                Comment.body,
+                Comment.category,
+                Comment.parent,
+            )
+            .join(Comment)
+            .where(Project.published, Comment.visitor == visitor, Comment.body != "")
+            .order_by(Comment.id.desc())
+        )
+        return likes.mappings().all(), comments.mappings().all()

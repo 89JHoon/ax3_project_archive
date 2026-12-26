@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Send,
   Lightbulb,
@@ -86,7 +86,15 @@ export default function Discussion({
 }: Props) {
   const { threads, byId } = groupThreads(comments)
   const [filter, show] = useState<Category | 'all'>('all')
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({})
+  const [expanded, setExpanded] = useState<Record<number, boolean>>(() => {
+    const id = Number(window.location.hash.replace('#comment-', ''))
+    const thread = threads.find((t) => t.replies.some((c) => c.id === id))
+    return thread ? { [thread.question.id]: true } : {}
+  })
+  useEffect(() => {
+    if (location.hash.startsWith('#comment-'))
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' })
+  }, [])
   const target = byId.get(parent)
   const visible = threads.filter((t) => filter === 'all' || t.question.category === filter)
   const totals = { all: threads.length, cheer: 0, question: 0, suggestion: 0 }

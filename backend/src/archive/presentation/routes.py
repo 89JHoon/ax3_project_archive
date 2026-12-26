@@ -178,3 +178,15 @@ async def moderate_comment(cid: int, svc: ArchiveService = Depends(service)):
     async with svc.db.begin():
         if not await svc.repo.change_comment(cid, None, "", True):
             raise HTTPException(404)
+
+
+@router.get("/me")
+async def my_activity(
+    response: Response,
+    visitor=Depends(current_visitor),
+    svc: ArchiveService = Depends(service),
+):
+    if not visitor:
+        raise HTTPException(401)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await svc.activity(visitor)

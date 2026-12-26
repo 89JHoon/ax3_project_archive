@@ -994,3 +994,8 @@ a.repo {
 .sectionTitle select {
   flex-shrink: 0;
 }
+.discussion :target {
+  background: #f3f6ff;
+  border-radius: 12px;
+  outline: 5px solid #f3f6ff;
+}

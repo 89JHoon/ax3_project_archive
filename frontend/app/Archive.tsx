@@ -203,8 +203,8 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                 관리
               </Link>
             )}
-            <Link className="profile-link" href="/login">
-              내 정보
+            <Link className="profile-link" href="/me">
+              내 활동
             </Link>
             <button
               className="account"
