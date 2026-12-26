@@ -2,7 +2,7 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from .models import Base, Project
+from .models import Base, ProfileOption, Project
 
 
 def build_engine(url):
@@ -20,6 +20,26 @@ def build_engine(url):
 
 def ensure_schema(connection):
     Base.metadata.create_all(connection)
+    if "track" not in {
+        col["name"] for col in inspect(connection).get_columns("comments")
+    }:
+        connection.execute(text("ALTER TABLE comments ADD COLUMN track VARCHAR(80)"))
+    if "role" not in {
+        col["name"] for col in inspect(connection).get_columns("students")
+    }:
+        connection.execute(text("ALTER TABLE students ADD COLUMN role VARCHAR(80)"))
+    if connection.scalar(select(ProfileOption.id).limit(1)) is None:
+        for kind, label in [
+            ("track", "AX Agentic AI 3기"),
+            ("role", "매니저"),
+            ("role", "튜터"),
+            ("role", "수강생"),
+        ]:
+            connection.execute(
+                ProfileOption.__table__.insert().values(
+                    kind=kind, label=label, unique_key=kind + ":" + label.casefold()
+                )
+            )
     if "category" not in {
         c["name"] for c in inspect(connection).get_columns("comments")
     }:

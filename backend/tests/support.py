@@ -54,5 +54,6 @@ def google_login(client, subject):
 def enroll(client, name):
     if not google_login(client, name):
         client.post(
-            "/auth/profile", json={"name": name, "track": "테스트 트랙"}
+            "/auth/profile",
+            json={"name": name, "track": "AX Agentic AI 3기", "role": "수강생"},
         ).raise_for_status()

@@ -882,3 +882,53 @@ a.repo {
     width: min(33vw, 145px);
   }
 }
+.login-box select {
+  display: block;
+  width: 100%;
+  padding: 12px 10px;
+  background: white;
+  border: 1px solid #bcc6d6;
+  border-radius: 10px;
+  margin: 8px 0 16px;
+  font-size: 16px;
+}
+.login-box input:read-only {
+  background: #f1f5fa;
+}
+.option-manager {
+  margin-bottom: 25px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #f4f7fb;
+}
+.option-manager form {
+  margin-top: 18px;
+}
+.option-manager .tech {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.profile-link {
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .topbar {
+    gap: 9px;
+  }
+  .topbar input {
+    width: 24vw;
+  }
+  .topbar label {
+    min-width: 0;
+  }
+}
+.track-label {
+  font-weight: 500;
+  color: #496383;
+  font-style: normal;
+}
+.author strong,
+.send-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

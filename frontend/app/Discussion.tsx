@@ -12,6 +12,7 @@ import {
 export type Category = 'question' | 'cheer' | 'suggestion'
 const labels = { all: '전체', cheer: '응원', question: '질문', suggestion: '제안' }
 export type Comment = {
+  track: string | null
   category: Category
   id: number
   name: string
@@ -33,6 +34,10 @@ type Props = {
 }
 
 // The API returns parents before children. Keep deep conversations readable on mobile.
+function author(comment: Comment) {
+  return [comment.track, comment.name].filter(Boolean).join(' · ')
+}
+
 function groupThreads(comments: Comment[]) {
   const threads: { question: Comment; replies: Comment[] }[] = []
   const byId = new Map<number, Comment>()
@@ -81,7 +86,7 @@ export default function Discussion({
     <div className="composer" key={parent}>
       {target ? (
         <div className="reply-context">
-          <b>{target.name}님에게 답글 작성 중</b>
+          <b>{author(target)}님에게 답글 작성 중</b>
           <button type="button" disabled={busy} onClick={() => reply(0)}>
             취소
           </button>
@@ -137,7 +142,7 @@ export default function Discussion({
           }
         />
         <div className="send-row">
-          <span>{name ? name + ' 이름으로 공개돼요.' : '로그인 후 등록할 수 있어요.'}</span>
+          <span>{name ? name + ' (공개)' : '로그인 후 등록할 수 있어요.'}</span>
           <button disabled={busy || !body.trim()}>
             <Send />
             {target ? '답글' : labels[category]} 등록
@@ -153,12 +158,15 @@ export default function Discussion({
       <div className={original ? 'response' : 'post'} key={c.id} id={'comment-' + c.id}>
         <div className="author">
           <span aria-hidden>{c.name.slice(0, 1)}</span>
-          <strong>{c.name}</strong>
+          <strong>
+            {c.track && <em className="track-label">{c.track} · </em>}
+            {c.name}
+          </strong>
           {!original && <b className={c.category}>{labels[c.category]}</b>}
         </div>
         {original && (
           <a className="quoted" href={'#comment-' + original.id}>
-            ↳ {original.name} · {original.body}
+            ↳ {author(original)} · {original.body}
           </a>
         )}
         <p>{c.body}</p>

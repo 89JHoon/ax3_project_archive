@@ -37,7 +37,14 @@ export default function Admin() {
     [items, set] = useState<RecordItem[] | null>(null),
     [message, notify] = useState(''),
     [id, edit] = useState(0)
-  const [students, setStudents] = useState<{ name: string; track: string }[]>([])
+  const [students, setStudents] = useState<{ name: string; track: string; role: string | null }[]>(
+    [],
+  )
+  const [options, setOptions] = useState<{ track: string[]; role: string[] }>({
+    track: [],
+    role: [],
+  })
+  const [feedback, report] = useState('')
   const [token, authorize] = useState('')
   const p = items?.find((i) => i.project.id === id)?.project
   async function request(data?: FormData) {
@@ -77,7 +84,10 @@ export default function Admin() {
       if (!r.ok) throw Error('서버의 ADMIN_KEY 설정과 관리 키를 확인해 주세요.')
       const list = await fetch('/api/manage/students', { headers, cache: 'no-store' })
       checkAuth(list)
-      if (!list.ok) throw Error('수강생 정보를 불러오지 못했어요.')
+      if (!list.ok) throw Error('회원 정보를 불러오지 못했어요.')
+      const form = await fetch('/api/auth/profile', { cache: 'no-store' })
+      if (!form.ok) throw Error('항목을 불러오지 못했어요.')
+      setOptions((await form.json()).options)
       setStudents(await list.json())
       set(await r.json())
       change('')
@@ -111,11 +121,73 @@ export default function Admin() {
           </form>
         ) : (
           <>
+            <section className="option-manager">
+              <h2>프로필 항목 관리</h2>
+              <p>구분은 소속을 표시하며 관리자 권한과 별개예요.</p>
+              {(['track', 'role'] as const).map((kind) => {
+                const title = kind === 'track' ? '교육 트랙' : '구분'
+                return (
+                  <form
+                    key={kind}
+                    onSubmit={async (e) => {
+                      e.preventDefault()
+                      const form = e.currentTarget
+                      const label = String(new FormData(form).get('label')).trim()
+                      if (!label) return
+                      try {
+                        const result = await fetch('/api/manage/options', {
+                          method: 'POST',
+                          headers: {
+                            Authorization: 'Bearer ' + token,
+                            'Content-Type': 'application/json',
+                          },
+                          body: JSON.stringify({ kind, label }),
+                        })
+                        if (result.status === 403) {
+                          authorize('')
+                          set(null)
+                          notify('관리 키를 다시 입력해 주세요.')
+                          return
+                        }
+                        if (result.status === 409) {
+                          report('이미 등록된 항목이에요.')
+                          return
+                        }
+                        if (!result.ok) throw Error()
+                        setOptions(await result.json())
+                        form.reset()
+                        report(title + '에 ' + label + ' 항목을 추가했어요.')
+                      } catch {
+                        report('저장하지 못했어요. 연결을 확인해 주세요.')
+                      }
+                    }}
+                  >
+                    <strong>{title}</strong>
+                    <div className="tech">
+                      {options[kind].map((label) => (
+                        <span key={label}>{label}</span>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        required
+                        maxLength={80}
+                        name="label"
+                        aria-label={'새 ' + title}
+                        placeholder={'새 ' + title + ' 입력'}
+                      />
+                      <button className="solid shrink-0">추가</button>
+                    </div>
+                  </form>
+                )
+              })}
+              <p role="status">{feedback}</p>
+            </section>
             <details className="mb-6">
-              <summary>등록 수강생 {students.length}명</summary>
+              <summary>등록 회원 {students.length}명</summary>
               {students.map((student, i) => (
                 <p key={i}>
-                  {student.track} · {student.name}
+                  {student.track} · {student.role || '구분 미선택'} · {student.name}
                 </p>
               ))}
             </details>

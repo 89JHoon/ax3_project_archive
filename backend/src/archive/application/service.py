@@ -23,7 +23,11 @@ class ArchiveService:
             pid = message.pop("project")
             if pid in items:
                 items[pid]["comments"].append(message)
-        return {"name": name or "", "items": list(items.values())}
+        return {
+            "track": await self.repo.visitor_track(token),
+            "name": name or "",
+            "items": list(items.values()),
+        }
 
     async def manage(self):
         projects = await self.repo.projects(public=False)
@@ -52,4 +56,6 @@ class ArchiveService:
             else:
                 original = await self.repo.parent(parent) if parent else None
                 message = Message.create(pid, body, category, parent, original)
-                self.repo.add_message(pid, token, message)
+                self.repo.add_message(
+                    pid, token, message, await self.repo.visitor_track(token)
+                )

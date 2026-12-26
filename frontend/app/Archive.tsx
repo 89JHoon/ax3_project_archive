@@ -45,6 +45,7 @@ const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
+    [track, setTrack] = useState(''),
     [name, identify] = useState(''),
     [query, search] = useState(''),
     [stage, filter] = useState(0),
@@ -72,6 +73,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     }
     set(data.items)
     identify(data.name)
+    setTrack(data.track || '')
     loaded(true)
   }
   useEffect(() => {
@@ -185,16 +187,21 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           소개
         </button>
         {name ? (
-          <button
-            className="account"
-            onClick={async () => {
-              const result = await fetch('/api/auth/logout', { method: 'POST' })
-              if (result.ok) window.location.reload()
-              else warn('로그아웃에 실패했어요.')
-            }}
-          >
-            <span>{name}</span> 로그아웃
-          </button>
+          <>
+            <Link className="profile-link" href="/login">
+              내 정보
+            </Link>
+            <button
+              className="account"
+              onClick={async () => {
+                const result = await fetch('/api/auth/logout', { method: 'POST' })
+                if (result.ok) window.location.reload()
+                else warn('로그아웃에 실패했어요.')
+              }}
+            >
+              <span>{name}</span> 로그아웃
+            </button>
+          </>
         ) : (
           <Link className="account" href="/login">
             로그인
@@ -350,7 +357,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             category={category}
             setCategory={setCategory}
             comments={current.comments}
-            name={name}
+            name={name ? [track, name].filter(Boolean).join(' · ') : ''}
             busy={busy}
             parent={parent}
             reply={reply}

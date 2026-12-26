@@ -1,11 +1,12 @@
 from secrets import token_urlsafe
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..application.identity import IdentityService
+from ..application.identity import DuplicateOption, IdentityService, InvalidOption
 from ..infrastructure.identity import google_subject
 from .auth import admin
 
@@ -18,10 +19,21 @@ class GoogleLogin(BaseModel):
     credential: str = Field(min_length=1, max_length=8192)
 
 
-class Profile(BaseModel):
+class Member(BaseModel):
+    role: Optional[str] = None
     model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=24)
     track: str = Field(min_length=1, max_length=80)
+
+
+class Profile(Member):
+    role: str = Field(min_length=1, max_length=80)
+
+
+class Option(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    kind: Literal["track", "role"]
+    label: str = Field(min_length=1, max_length=80)
 
 
 async def identity(request: Request):
@@ -82,6 +94,22 @@ async def login(
     return {"ready": ready}
 
 
+@router.get("/auth/profile")
+async def profile_form(
+    request: Request, response: Response, svc: IdentityService = Depends(identity)
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await svc.form(request.cookies.get(SESSION, ""))
+
+
+@router.post("/manage/options", dependencies=[Depends(admin)])
+async def add_option(option: Option, svc: IdentityService = Depends(identity)):
+    try:
+        return await svc.add_option(option.kind, option.label)
+    except DuplicateOption as exc:
+        raise HTTPException(409, "이미 등록된 항목이에요.") from exc
+
+
 @router.post("/auth/profile")
 async def complete(
     data: Profile,
@@ -89,9 +117,12 @@ async def complete(
     response: Response,
     svc: IdentityService = Depends(identity),
 ):
-    value, ttl, _ = await svc.complete(
-        request.cookies.get(SESSION, ""), data.name, data.track
-    )
+    try:
+        value, ttl, _ = await svc.complete(
+            request.cookies.get(SESSION, ""), data.name, data.track, data.role
+        )
+    except InvalidOption as exc:
+        raise HTTPException(422, "등록된 트랙과 구분을 선택해 주세요.") from exc
     set_cookie(request, response, SESSION, value, ttl)
     return {"ready": True}
 
@@ -106,7 +137,7 @@ async def logout(
 
 
 @router.get(
-    "/manage/students", dependencies=[Depends(admin)], response_model=list[Profile]
+    "/manage/students", dependencies=[Depends(admin)], response_model=list[Member]
 )
 async def students(response: Response, svc: IdentityService = Depends(identity)):
     response.headers["Cache-Control"] = "no-store"

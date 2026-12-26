@@ -9,7 +9,7 @@ export default function LoginPage() {
       <section className="modal">
         <Login done={() => router.replace('/')} />
         <Link className="block mt-6 text-sm" href="/">
-          ← 로그인 없이 둘러보기
+          ← 프로젝트 둘러보기
         </Link>
       </section>
     </main>

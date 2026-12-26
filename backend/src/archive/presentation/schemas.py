@@ -75,6 +75,7 @@ class ProjectView(BaseModel):
 
 
 class CommentView(BaseModel):
+    track: Optional[str]
     id: int
     name: str
     body: str
@@ -90,6 +91,7 @@ class ItemView(BaseModel):
 
 
 class ArchiveView(BaseModel):
+    track: Optional[str]
     name: str
     items: list[ItemView]
 

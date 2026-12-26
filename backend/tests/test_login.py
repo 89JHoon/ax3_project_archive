@@ -10,7 +10,7 @@ class LoginTests(ArchiveCase):
         c.cookies.set("ax", "legacy")
         for data in [{"name": "fake", "like": True}, {"name": "fake", "body": "test"}]:
             self.assertEqual(c.post("/participate/1", json=data).status_code, 401)
-        profile = {"track": "AX test", "name": "민수"}
+        profile = {"track": "AX Agentic AI 3기", "role": "수강생", "name": "민수"}
         self.assertEqual(c.post("/auth/profile", json=profile).status_code, 401)
         self.assertFalse(google_login(c, "unique-account"))
         self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 401)
@@ -25,7 +25,13 @@ class LoginTests(ArchiveCase):
         self.assertEqual(
             c.get("/manage/students", headers=self.admin_headers()).json(), [profile]
         )
-        self.assertNotIn("AX test", c.get("/archive").text)
+        public = self.other().get("/archive").json()
+        self.assertIsNone(public["track"])
+        post = next(item for item in public["items"] if item["project"]["id"] == 1)[
+            "comments"
+        ][0]
+        self.assertEqual((post["track"], post["name"]), ("AX Agentic AI 3기", "민수"))
+        self.assertNotIn("role", post)
         self.assertNotIn("fake", c.get("/archive").text)
         c.post("/auth/logout").raise_for_status()
         self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 401)
@@ -40,3 +46,38 @@ class LoginTests(ArchiveCase):
         ):
             response = self.client.post("/auth/google", json={"credential": "bad"})
         self.assertEqual(response.status_code, 401)
+
+    def test_options_and_permissions(self):
+        client = self.client
+        opts = client.get("/auth/profile").json()["options"]
+        self.assertEqual(opts["role"], ["매니저", "튜터", "수강생"])
+        headers = self.admin_headers()
+        for kind, label in [("track", "테스트 트랙"), ("role", "멘토")]:
+            data = {"kind": kind, "label": label}
+            path = "/manage/options"
+            self.assertEqual(client.post(path, json=data).status_code, 403)
+            self.assertIn(
+                label, client.post(path, json=data, headers=headers).json()[kind]
+            )
+            self.assertEqual(
+                client.post(path, json=data, headers=headers).status_code, 409
+            )
+        google_login(client, "account")
+        profile = {"name": "테스트", "track": "테스트 트랙", "role": "멘토"}
+        for field in ("track", "role"):
+            self.assertEqual(
+                client.post(
+                    "/auth/profile", json={**profile, field: "미등록"}
+                ).status_code,
+                422,
+            )
+        client.post("/auth/profile", json=profile).raise_for_status()
+        self.assertEqual(client.get("/auth/profile").json()["profile"], profile)
+        client.post(
+            "/auth/profile", json={**profile, "role": "매니저"}
+        ).raise_for_status()
+        self.assertEqual(client.get("/manage").status_code, 403)
+        self.assertEqual(
+            client.get("/manage/students", headers=headers).json()[0]["role"], "매니저"
+        )
+        self.assertIsNone(self.other().get("/auth/profile").json()["profile"])

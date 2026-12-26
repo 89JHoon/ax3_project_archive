@@ -39,6 +39,7 @@ class Comment(Base):
     id = Column(Integer, primary_key=True)
     project = Column(ForeignKey("projects.id"))
     visitor = Column(ForeignKey("visitors.token"))
+    track = Column(String(80))
     body = Column(String)
     parent = Column(ForeignKey("comments.id"))
 
@@ -49,6 +50,7 @@ class Student(Base):
     __tablename__ = "students"
     subject = Column(String, primary_key=True)
     visitor = Column(ForeignKey("visitors.token"), unique=True, nullable=False)
+    role = Column(String(80))
     track = Column(String(80), nullable=False)
 
 
@@ -57,3 +59,11 @@ class LoginSession(Base):
     digest = Column(String, primary_key=True)
     subject = Column(String, nullable=False)
     expires = Column(Integer, nullable=False, index=True)
+
+
+class ProfileOption(Base):
+    __tablename__ = "profile_options"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(10), nullable=False)
+    label = Column(String(80), nullable=False)
+    unique_key = Column(String(256), nullable=False, unique=True)

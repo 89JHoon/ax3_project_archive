@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
-from .models import Comment, Like, Project, ProjectDetails, Visitor
+from .models import Comment, Like, Project, ProjectDetails, Student, Visitor
 
 
 class ArchiveRepository:
@@ -50,6 +50,7 @@ class ArchiveRepository:
                 Comment.project,
                 Comment.id,
                 Comment.body,
+                Comment.track,
                 Comment.parent,
                 Comment.category,
                 Visitor.name,
@@ -83,12 +84,20 @@ class ArchiveRepository:
         row = await self.db.get(Comment, cid)
         return Parent(row.project, row.category) if row else None
 
-    def add_message(self, pid, token, message: Message):
+    async def visitor_track(self, token):
+        if not token:
+            return None
+        return await self.db.scalar(
+            select(Student.track).where(Student.visitor == token)
+        )
+
+    def add_message(self, pid, token, message: Message, track):
         self.db.add(
             Comment(
                 project=pid,
                 visitor=token,
                 body=message.body,
+                track=track,
                 category=message.category,
                 parent=message.parent,
             )

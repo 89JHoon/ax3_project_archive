@@ -3,6 +3,16 @@
 import Script from 'next/script'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+type ProfileForm = {
+  authenticated: boolean
+  options: { track: string[]; role: string[] }
+  profile: { name: string; track: string; role: string | null } | null
+}
+async function loadForm(signal?: AbortSignal): Promise<ProfileForm> {
+  const r = await fetch('/api/auth/profile', { cache: 'no-store', signal })
+  if (!r.ok) throw Error()
+  return r.json()
+}
 type Config = { clientId: string; nonce: string }
 type GoogleIdentity = {
   initialize: (options: {
@@ -22,15 +32,23 @@ export default function Login({ done }: { done: () => void }) {
   const mount = useRef<HTMLDivElement>(null)
   const [config, configure] = useState<Config | null>(null)
   const [loaded, ready] = useState(false)
-  const [profile, showProfile] = useState(false)
+  const [profile, showProfile] = useState<ProfileForm | null>(null)
+  const saved = profile?.profile
   const [error, warn] = useState('')
   const [busy, lock] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/auth/config', { signal: controller.signal, cache: 'no-store' })
-      .then((r) => r.json())
-      .then(configure)
+    loadForm(controller.signal)
+      .then(async (form) => {
+        if (form.authenticated) {
+          showProfile(form)
+          return
+        }
+        const r = await fetch('/api/auth/config', { signal: controller.signal, cache: 'no-store' })
+        if (!r.ok) throw Error()
+        configure(await r.json())
+      })
       .catch(() => {
         if (!controller.signal.aborted) warn('로그인 설정을 불러오지 못했어요.')
       })
@@ -50,13 +68,13 @@ export default function Login({ done }: { done: () => void }) {
         if (!r.ok) {
           warn(
             r.status === 422
-              ? '이름과 트랙명을 확인해 주세요.'
+              ? '이름, 트랙과 구분을 확인해 주세요.'
               : '인증을 확인하지 못했어요. 로그인 화면을 다시 열어 주세요.',
           )
           return
         }
         if ((await r.json()).ready) done()
-        else showProfile(true)
+        else showProfile(await loadForm())
       } catch {
         warn('연결을 확인해 주세요.')
       } finally {
@@ -94,7 +112,7 @@ export default function Login({ done }: { done: () => void }) {
   return (
     <div className="login-box">
       <small>AX³　/　PROJECT ARCHIVE</small>
-      <h2>{profile ? '수강생 정보 입력' : '로그인'}</h2>
+      <h2>{profile ? '내 프로필' : '로그인'}</h2>
       {profile ? (
         <form
           onSubmit={(e) => {
@@ -103,25 +121,47 @@ export default function Login({ done }: { done: () => void }) {
           }}
         >
           <p>
-            처음 한 번만 입력해 주세요. 이름은 작성한 글과 댓글에 공개되고, 트랙명은 관리자만 볼 수
-            있어요.
+            글과 댓글에 작성 당시의 트랙명과 이름이 공개돼요. 구분은 본인과 관리자만 볼 수 있어요.
           </p>
           <label>
-            교육 트랙명
-            <input required name="track" maxLength={80} placeholder="예) AX Agentic AI 3기" />
+            교육 트랙
+            <select name="track" required defaultValue={saved?.track ?? ''}>
+              <option value="" disabled>
+                트랙을 선택해 주세요
+              </option>
+              {saved && !profile.options.track.includes(saved.track) && (
+                <option value={saved.track}>{saved.track} (기존)</option>
+              )}
+              {profile.options.track.map((label) => (
+                <option key={label}>{label}</option>
+              ))}
+            </select>
           </label>
           <label>
-            수강생 이름
+            구분
+            <select name="role" required defaultValue={saved?.role ?? ''}>
+              <option value="" disabled>
+                구분을 선택해 주세요
+              </option>
+              {profile.options.role.map((label) => (
+                <option key={label}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            이름
             <input
               required
               name="name"
               maxLength={24}
               autoComplete="name"
-              placeholder="수강생 이름"
+              placeholder="이름을 입력해 주세요"
+              defaultValue={saved?.name}
+              readOnly={!!saved}
             />
           </label>
           <button disabled={busy} className="solid">
-            저장하고 시작하기
+            {saved?.role ? '변경 사항 저장' : '저장하고 시작하기'}
           </button>
         </form>
       ) : (
