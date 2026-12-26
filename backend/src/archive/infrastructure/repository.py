@@ -2,12 +2,31 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
-from .models import Comment, Like, Project, ProjectDetails, Student, Visitor
+from .models import Comment, Like, Project, ProjectDetails, Student, Topic, Visitor
 
 
 class ArchiveRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def topics(self):
+        return (
+            await self.db.scalars(
+                select(Topic).order_by(Topic.number.is_(None), Topic.number, Topic.id)
+            )
+        ).all()
+
+    async def topic(self, tid):
+        return await self.db.get(Topic, tid)
+
+    async def save_topic(self, tid, fields):
+        topic = await self.topic(tid) if tid else Topic()
+        if not topic:
+            return False
+        for k, v in fields.items():
+            setattr(topic, k, v)
+        self.db.add(topic)
+        return True
 
     async def visitor_name(self, token):
         if not token:

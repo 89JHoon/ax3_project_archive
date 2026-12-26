@@ -963,3 +963,34 @@ a.repo {
   background: #def7ee;
   color: #086650;
 }
+.topic-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px clamp(14px, 3vw, 28px);
+}
+.topic-tabs button,
+.topic-intro,
+.sectionTitle h2,
+.badge,
+.copy small,
+.info small {
+  overflow-wrap: anywhere;
+}
+.topic-tabs span {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f1edff;
+  color: #6840ae;
+}
+.topic-intro {
+  margin: 12px 0 22px;
+  color: #54647a;
+  line-height: 1.65;
+  font-size: 15px;
+}
+.sectionTitle select {
+  flex-shrink: 0;
+}

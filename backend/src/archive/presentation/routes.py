@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy.exc import IntegrityError
 
-from ..application.service import ArchiveService
+from ..application.service import ArchiveService, InvalidTopic
 from .auth import issue_token
-from .login import current_visitor, manager
+from .login import current_visitor, full_manager, manager
 from .login import router as login_router
-from .schemas import Action, AdminView, ArchiveView, Entry
+from .schemas import Action, AdminView, ArchiveView, Entry, TopicInput, TopicView
 
 router = APIRouter()
 router.include_router(login_router)
@@ -58,15 +59,20 @@ async def save(
 ):
     if not pid and (not entry.link or not entry.cover):
         raise HTTPException(422, "배포 주소와 대표 이미지 주소를 입력하세요.")
-    return await svc.save(
-        pid,
-        entry.model_dump(
-            mode="json",
-            exclude={key for key in ("link", "cover") if getattr(entry, key) is None}
-            | ({"team_name"} - entry.model_fields_set),
-        ),
-        access,
-    )
+    try:
+        return await svc.save(
+            pid,
+            entry.model_dump(
+                mode="json",
+                exclude={
+                    key for key in ("link", "cover") if getattr(entry, key) is None
+                }
+                | ({"team_name"} - entry.model_fields_set),
+            ),
+            access,
+        )
+    except InvalidTopic as exc:
+        raise HTTPException(422, "등록된 프로젝트 주제를 선택하세요.") from exc
 
 
 @router.delete("/manage/{pid}", tags=["admin"], status_code=204)
@@ -85,3 +91,26 @@ async def restore(
     pid: int, access=Depends(manager), svc: ArchiveService = Depends(service)
 ):
     await svc.set_deleted(pid, False, access)
+
+
+@router.get("/topics", response_model=list[TopicView])
+async def topics(response: Response, svc: ArchiveService = Depends(service)):
+    response.headers["Cache-Control"] = "no-store"
+    return await svc.repo.topics()
+
+
+@router.post(
+    "/manage/topics",
+    dependencies=[Depends(full_manager)],
+    response_model=list[TopicView],
+)
+async def save_topic(
+    data: TopicInput, tid: int = 0, svc: ArchiveService = Depends(service)
+):
+    try:
+        result = await svc.save_topic(tid, data.model_dump())
+    except IntegrityError as exc:
+        raise HTTPException(409, "이미 사용 중인 차수 또는 주제명이에요.") from exc
+    if result is None:
+        raise HTTPException(404, "주제를 찾지 못했어요.")
+    return result

@@ -2,7 +2,7 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from .models import Base, ProfileOption, Project
+from .models import Base, ProfileOption, Project, Topic
 
 
 def build_engine(url):
@@ -20,6 +20,44 @@ def build_engine(url):
 
 def ensure_schema(connection):
     Base.metadata.create_all(connection)
+    if connection.scalar(select(Topic.id).limit(1)) is None:
+        for number, title, description in [
+            (
+                1,
+                "AI 프론트엔드",
+                "AI를 활용해 사용자가 직접 보고 조작하는 웹 화면을 만듭니다.",
+            ),
+            (
+                2,
+                "AI 백엔드",
+                "AI를 활용해 서버의 핵심 기능을 설계하고 API와 데이터베이스를 구현합니다.",
+            ),
+            (
+                3,
+                "RAG Agent 프로젝트",
+                "관련 자료를 검색하고 검색 결과에 근거해 답변하는 AI 에이전트를 만듭니다.",
+            ),
+            (
+                4,
+                "오케스트레이션 프로젝트",
+                "여러 AI 에이전트와 도구를 연결해 복잡한 작업을 단계별로 처리합니다.",
+            ),
+            (
+                5,
+                "AX 서비스 런칭 프로젝트",
+                "실제 사용자의 문제를 해결하는 AX 서비스를 기획하고 개발해 출시합니다.",
+            ),
+            (
+                None,
+                "AI Kaggle 프로젝트",
+                "캐글 데이터를 분석하고 모델을 학습시켜 예측 성능을 비교하고 개선합니다.",
+            ),
+        ]:
+            connection.execute(
+                Topic.__table__.insert().values(
+                    number=number, title=title, description=description
+                )
+            )
     if "team_name" not in {
         c["name"] for c in inspect(connection).get_columns("projects")
     }:

@@ -1,4 +1,5 @@
 'use client'
+import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
@@ -45,6 +46,8 @@ function Cover({ item }: { item: Item }) {
 }
 const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
+  const [topics, setTopics] = useState<Topic[]>([])
+  const selectedTopic = topics.find((t) => t.id === stage)
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
     [manage, setManage] = useState(false),
@@ -75,6 +78,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
       const shuffled = shuffleBanner(data.items.map((item: Item) => item.project.id))
       setBanner((previous) => reconcileBanner(previous, shuffled))
     }
+    setTopics(data.topics)
     set(data.items)
     identify(data.name)
     setManage(['admin', 'own'].includes(data.permission))
@@ -146,7 +150,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const visible = items.filter(
     ({ project: p }) =>
       (!stage || p.stage === stage) &&
-      (p.title + ' ' + p.description + ' ' + teamLabel(p))
+      (p.title + ' ' + p.description + ' ' + teamLabel(p) + ' ' + projectTopic(topics, p.stage))
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
@@ -225,7 +229,8 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <section className="spot">
               <div className="copy">
                 <small>
-                  IN FOCUS　/　{featured.project.stage}차 · {teamLabel(featured.project)}
+                  IN FOCUS　/　{projectTopic(topics, featured.project.stage)} ·{' '}
+                  {teamLabel(featured.project)}
                   {!featured.project.link ? ' · 예시' : ''}
                 </small>
                 <h1>{featured.project.title}</h1>
@@ -259,7 +264,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               {query
                 ? '검색 결과'
                 : stage
-                  ? stage + '차 프로젝트'
+                  ? projectTopic(topics, stage)
                   : sort === '인기순'
                     ? '인기 프로젝트'
                     : '전체 프로젝트'}{' '}
@@ -270,22 +275,34 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               <option>인기순</option>
             </select>
           </div>
-          <nav className="flex items-start">
-            {[0, 1, 2, 3, 4, 5].map((n) => {
-              const soon = !!n && !items.some((i) => i.project.stage === n)
-              return (
-                <button
-                  key={n}
-                  aria-pressed={n === stage}
-                  title={soon ? '공개 예정' : undefined}
-                  disabled={soon}
-                  onClick={() => filter(n)}
-                >
-                  {n ? n + '차' : '전체'}
-                </button>
-              )
-            })}
+          <nav className="topic-tabs" aria-label="프로젝트 주제">
+            <button aria-pressed={stage === 0} onClick={() => filter(0)}>
+              전체
+            </button>
+            {topics.map((t) => (
+              <button
+                key={t.id}
+                aria-pressed={stage === t.id}
+                title={topicLabel(t)}
+                onClick={() => filter(t.id)}
+              >
+                {t.number === null ? (
+                  <>
+                    <span>특별</span>
+                    {t.title}
+                  </>
+                ) : (
+                  t.number + '차'
+                )}
+              </button>
+            ))}
           </nav>
+          {selectedTopic && (
+            <div className="topic-intro">
+              {query && <strong>{topicLabel(selectedTopic)}</strong>}
+              <p>{selectedTopic.description}</p>
+            </div>
+          )}
           <section className="gallery">
             {visible.map((i) => {
               const p = i.project
@@ -293,7 +310,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                 <article key={p.id}>
                   <Link className="project" href={'/projects/' + p.id}>
                     <Cover item={i} />
-                    <span className="badge">{p.stage}차 프로젝트</span>
+                    <span className="badge">{projectTopic(topics, p.stage)}</span>
                     <span className="title">{p.title}</span>
                     <span className="summary">{p.description}</span>
                   </Link>
@@ -315,7 +332,15 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               )
             })}
           </section>
-          {!visible.length && <p>{ready ? '검색 결과가 없어요.' : '작품을 불러오는 중…'}</p>}
+          {!visible.length && (
+            <p>
+              {ready
+                ? stage && !query
+                  ? '아직 공개된 프로젝트가 없어요.'
+                  : '검색 결과가 없어요.'
+                : '작품을 불러오는 중…'}
+            </p>
+          )}
         </>
       ) : !ready ? (
         <p>작품을 불러오는 중…</p>
@@ -330,7 +355,8 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <Cover item={current} />
             <div className="info">
               <small>
-                AX³　 /　 {current.project.stage}차 프로젝트　·　{teamLabel(current.project)}
+                AX³　 /　 {projectTopic(topics, current.project.stage)}　·　
+                {teamLabel(current.project)}
               </small>
               <h1>{current.project.title}</h1>
               <p>{current.project.description}</p>
@@ -415,8 +441,8 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               <>
                 <h2>AX³ Project Archive</h2>
                 <p>
-                  AX Agentic AI 3기 수강생들이 다섯 차례에 걸쳐 만든 프로젝트를 모았어요. 작품을
-                  열어 서비스를 살펴보고 궁금한 점을 남겨 주세요.
+                  AX Agentic AI 3기 수강생들이 정규 과정과 특별 프로젝트에서 만든 프로젝트를
+                  모았어요. 작품을 열어 서비스를 살펴보고 궁금한 점을 남겨 주세요.
                 </p>
               </>
             )}

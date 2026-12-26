@@ -72,3 +72,11 @@ class ProfileOption(Base):
     kind = Column(String(10), nullable=False)
     label = Column(String(80), nullable=False)
     unique_key = Column(String(256), nullable=False, unique=True)
+
+
+class Topic(Base):
+    __tablename__ = "project_topics"
+    id = Column(Integer, primary_key=True)
+    number = Column(Integer, unique=True)
+    title = Column(String(60), unique=True, nullable=False)
+    description = Column(String(300), nullable=False)

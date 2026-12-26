@@ -2,10 +2,20 @@ from ..domain.rules import Message, MissingProject, UnknownVisitor
 from ..infrastructure.repository import ArchiveRepository
 
 
+class InvalidTopic(Exception):
+    pass
+
+
 class ArchiveService:
     def __init__(self, db):
         self.db = db
         self.repo = ArchiveRepository(db)
+
+    async def save_topic(self, tid, fields):
+        async with self.db.begin():
+            if not await self.repo.save_topic(tid, fields):
+                return None
+        return await self.repo.topics()
 
     async def archive(self, token):
         name = await self.repo.visitor_name(token)
@@ -30,6 +40,7 @@ class ArchiveService:
             "permission": permission,
             "name": name or "",
             "items": list(items.values()),
+            "topics": await self.repo.topics(),
         }
 
     async def manage(self, access):
@@ -51,6 +62,8 @@ class ArchiveService:
 
     async def save(self, pid, fields, access):
         async with self.db.begin():
+            if await self.repo.topic(fields["stage"]) is None:
+                raise InvalidTopic
             details = fields.pop("details", None)
             saved = await self.repo.save(pid, fields, details, access)
             if saved is None:

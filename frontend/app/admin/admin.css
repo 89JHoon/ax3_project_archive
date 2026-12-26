@@ -173,3 +173,10 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+.admin-panel nav {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.admin-panel .topic-filter {
+  max-width: 48%;
+}

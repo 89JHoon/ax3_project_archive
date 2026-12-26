@@ -1,4 +1,6 @@
 'use client'
+import { type Topic, projectTopic, topicLabel } from '../topics'
+import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
 import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft } from 'lucide-react'
 import './admin.css'
@@ -53,6 +55,36 @@ function managementHeaders(token: string): Record<string, string> {
   }
 }
 export default function Admin() {
+  const [topics, setTopics] = useState<Topic[]>([])
+  async function saveTopic(id: number, data: FormData) {
+    lock(true)
+    notify('')
+    try {
+      const result = await fetch('/api/manage/topics?tid=' + id, {
+        method: 'POST',
+        headers: managementHeaders(token),
+        body: JSON.stringify({ ...Object.fromEntries(data), number: data.get('number') || null }),
+      })
+      if (!result.ok) {
+        notify(
+          result.status === 409
+            ? '이미 사용 중인 차수 또는 주제명이에요.'
+            : result.status === 403
+              ? '관리 권한을 확인하고 다시 로그인해 주세요.'
+              : '차수와 주제명, 소개를 확인해 주세요.',
+        )
+        return false
+      }
+      setTopics(await result.json())
+      notify('프로젝트 주제를 저장했어요.')
+      return true
+    } catch {
+      notify('주제를 저장하지 못했어요. 연결을 확인해 주세요.')
+      return false
+    } finally {
+      lock(false)
+    }
+  }
   const [scope, setScope] = useState('')
   const [keyword, setKeyword] = useState('')
   async function updateOption(kind: 'track' | 'role', label: string, form?: HTMLFormElement) {
@@ -270,6 +302,9 @@ export default function Admin() {
         setOptions((await form.json()).options)
         setStudents(await list.json())
       } else setStudents([])
+      const topicList = await fetch('/api/topics', { cache: 'no-store' })
+      if (!topicList.ok) throw Error('프로젝트 주제를 불러오지 못했어요.')
+      setTopics(await topicList.json())
       setScope(level)
       set(await r.json())
       change('')
@@ -349,7 +384,7 @@ export default function Admin() {
                 <nav>
                   {(scope === 'own'
                     ? ['프로젝트', '휴지통']
-                    : ['프로젝트', '휴지통', '회원 · 설정']
+                    : ['프로젝트', '휴지통', '주제 관리', '회원 · 설정']
                   ).map((t) => (
                     <button
                       key={t}
@@ -474,7 +509,8 @@ export default function Admin() {
                   </section>
                 </>
               )}
-              {tab !== '회원 · 설정' && id < 0 && (
+              {tab === '주제 관리' && <TopicManager topics={topics} save={saveTopic} />}
+              {(tab === '프로젝트' || trash) && id < 0 && (
                 <>
                   <div className="admin-line">
                     <h1>
@@ -499,14 +535,15 @@ export default function Admin() {
                       onChange={(e) => search(e.target.value)}
                     />
                     <select
-                      aria-label="차수"
+                      aria-label="프로젝트 주제"
+                      className="topic-filter"
                       value={stage}
                       onChange={(e) => filter(e.target.value)}
                     >
-                      <option value="">전체 차수</option>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <option key={n} value={n}>
-                          {n}차
+                      <option value="">전체 주제</option>
+                      {topics.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {topicLabel(t)}
                         </option>
                       ))}
                     </select>
@@ -524,7 +561,7 @@ export default function Admin() {
                     <article key={q.id} className="admin-line project-row">
                       <div className="min-w-0 mr-auto">
                         <p>
-                          {q.stage}차 · {teamLabel(q)}{' '}
+                          {projectTopic(topics, q.stage)} · {teamLabel(q)}{' '}
                           {!trash && (
                             <span data-public={q.published}>{q.published ? '공개' : '비공개'}</span>
                           )}
@@ -576,18 +613,26 @@ export default function Admin() {
                       작품명
                       <input name="title" maxLength={80} required defaultValue={p?.title} />
                     </label>
+                    <label>
+                      프로젝트 주제
+                      <select
+                        name="stage"
+                        className="w-full mt-2 mb-4"
+                        required
+                        defaultValue={p?.stage ?? ''}
+                      >
+                        <option disabled value="">
+                          주제를 선택하세요
+                        </option>
+                        {topics.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {topicLabel(t)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <div className="flex gap-4">
-                      <label>
-                        차수
-                        <input
-                          type="number"
-                          name="stage"
-                          required
-                          min="1"
-                          max="5"
-                          defaultValue={p?.stage || 1}
-                        />
-                      </label>
+                      {' '}
                       <label>
                         팀 번호
                         <input
@@ -598,16 +643,16 @@ export default function Admin() {
                           defaultValue={p?.team || 1}
                         />
                       </label>
+                      <label>
+                        팀명 (선택)
+                        <input
+                          name="team_name"
+                          maxLength={40}
+                          placeholder="예: KANT"
+                          defaultValue={p?.team_name ?? ''}
+                        />
+                      </label>
                     </div>
-                    <label>
-                      팀명 (선택)
-                      <input
-                        name="team_name"
-                        maxLength={40}
-                        placeholder="예: KANT"
-                        defaultValue={p?.team_name ?? ''}
-                      />
-                    </label>
                     <label>
                       소개
                       <textarea name="description" required defaultValue={p?.description} />

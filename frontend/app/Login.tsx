@@ -122,9 +122,11 @@ export default function Login({ done }: { done: () => void }) {
           }}
         >
           {profile.memberCode && (
-            <p>
-              회원 코드 <code>{profile.memberCode}</code>
-            </p>
+            <details className="mb-3 text-sm text-slate-600">
+              <summary className="cursor-pointer">회원 코드 확인</summary>
+              <p>관리자가 동명이인을 구분할 때 사용하는 코드예요.</p>
+              <code>{profile.memberCode}</code>
+            </details>
           )}
           <p>새 글과 댓글에는 작성 당시의 트랙명, 이름, 구분이 공개돼요.</p>
           <label>

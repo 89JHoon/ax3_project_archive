@@ -60,7 +60,7 @@ class Entry(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
     title: str = Field(min_length=1, max_length=80)
-    stage: int = Field(ge=1, le=5)
+    stage: int = Field(ge=1, le=2147483647)
     team: int = Field(ge=1)
     team_name: Optional[str] = Field(None, max_length=40)
 
@@ -106,7 +106,19 @@ class ItemView(BaseModel):
     comments: list[CommentView]
 
 
+class TopicInput(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+    number: Optional[int] = Field(None, ge=1, le=999)
+    title: str = Field(min_length=1, max_length=60)
+    description: str = Field(min_length=1, max_length=300)
+
+
+class TopicView(TopicInput):
+    id: int
+
+
 class ArchiveView(BaseModel):
+    topics: list[TopicView]
     permission: str
     track: Optional[str]
     role: Optional[str]
