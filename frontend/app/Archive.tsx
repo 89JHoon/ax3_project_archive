@@ -1,6 +1,7 @@
 'use client'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
+import NoticeBell from './NoticeBell'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
@@ -198,6 +199,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
         </button>
         {name ? (
           <>
+            <NoticeBell />
             {manage && (
               <Link href="/admin" className="profile-link">
                 관리

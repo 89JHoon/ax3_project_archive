@@ -91,7 +91,7 @@ class ArchiveService:
                 original = await self.repo.parent(parent) if parent else None
                 message = Message.create(pid, body, category, parent, original)
                 track, role, permission = await self.repo.visitor_labels(token)
-                self.repo.add_message(pid, token, message, track, role)
+                await self.repo.add_message(pid, token, message, track, role)
 
     async def activity(self, visitor):
         track, role, permission = await self.repo.visitor_labels(visitor)

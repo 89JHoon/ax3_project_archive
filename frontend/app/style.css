@@ -999,3 +999,47 @@ a.repo {
   border-radius: 12px;
   outline: 5px solid #f3f6ff;
 }
+.notice-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  flex: none;
+}
+.notice-bell svg {
+  width: 21px;
+  height: 21px;
+}
+.notice-bell b {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  background: #425add;
+  color: white;
+  border-radius: 14px;
+  padding: 1px 5px;
+  font-size: 10px;
+}
+@media (max-width: 700px) {
+  .topbar {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 0;
+  }
+  .topbar label {
+    order: 2;
+    width: 100%;
+  }
+  .topbar input {
+    width: 100%;
+  }
+  .topbar .logo {
+    margin-right: auto;
+  }
+  .topbar .account {
+    white-space: nowrap;
+  }
+}

@@ -1,4 +1,5 @@
 'use client'
+import NoticeBell from '../NoticeBell'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -59,6 +60,7 @@ export default function MyPage() {
         <Link href="/" className="logo">
           AX³
         </Link>
+        {data && <NoticeBell />}
         <Link href="/">아카이브 ↗</Link>
       </header>
       {!data ? (

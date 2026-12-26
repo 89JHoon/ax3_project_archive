@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
@@ -7,6 +7,7 @@ from .models import (
     Comment,
     CoverImage,
     Like,
+    Notification,
     Project,
     ProjectDetails,
     Student,
@@ -151,17 +152,83 @@ class ArchiveRepository:
         )
         return result.first() or (None, None, "member")
 
-    def add_message(self, pid, token, message: Message, track, role):
-        self.db.add(
-            Comment(
-                project=pid,
-                visitor=token,
-                body=message.body,
-                track=track,
-                role=role,
-                category=message.category,
-                parent=message.parent,
+    async def add_message(self, pid, token, message: Message, track, role):
+        row = Comment(
+            project=pid,
+            visitor=token,
+            body=message.body,
+            track=track,
+            role=role,
+            category=message.category,
+            parent=message.parent,
+        )
+        self.db.add(row)
+        if not message.parent and message.category != "question":
+            return
+        await self.db.flush()
+        recipients = set(
+            await self.db.scalars(
+                select(Collaborator.visitor)
+                .join(Student, Student.visitor == Collaborator.visitor)
+                .where(
+                    Collaborator.project == pid,
+                    Student.permission.in_(["admin", "own"]),
+                )
             )
+        )
+        recipients.add(
+            await self.db.scalar(select(Project.owner).where(Project.id == pid))
+        )
+        if message.parent:
+            recipients.add(
+                await self.db.scalar(
+                    select(Comment.visitor).where(Comment.id == message.parent)
+                )
+            )
+        for visitor in recipients - {None, token}:
+            self.db.add(Notification(recipient=visitor, comment=row.id))
+
+    def visible_notices(self, visitor):
+        return (
+            select(Notification.comment)
+            .join(Comment, Comment.id == Notification.comment)
+            .join(Project, Project.id == Comment.project)
+            .where(
+                Notification.recipient == visitor, Project.published, Comment.body != ""
+            )
+        )
+
+    async def notices(self, visitor, count):
+        query = self.visible_notices(visitor)
+        if count:
+            return await self.db.scalar(
+                select(func.count()).select_from(
+                    query.where(~Notification.seen).subquery()
+                )
+            )
+        query = (
+            query.add_columns(
+                Project.id.label("pid"),
+                Project.title,
+                Visitor.name,
+                Comment.body,
+                Comment.parent,
+                Notification.seen,
+            )
+            .join(Visitor, Visitor.token == Comment.visitor)
+            .order_by(Comment.id.desc())
+        )
+        return (await self.db.execute(query)).mappings().all()
+
+    async def mark_seen(self, visitor, cid):
+        query = self.visible_notices(visitor)
+        if cid:
+            query = query.where(Notification.comment == cid)
+        await self.db.execute(
+            update(Notification)
+            .where(Notification.recipient == visitor, Notification.comment.in_(query))
+            .values(seen=True)
+            .execution_options(synchronize_session=False)
         )
 
     async def set_deleted(self, pid, deleted, access):

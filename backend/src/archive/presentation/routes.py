@@ -190,3 +190,28 @@ async def my_activity(
         raise HTTPException(401)
     response.headers["Cache-Control"] = "private, no-store"
     return await svc.activity(visitor)
+
+
+@router.get("/notifications")
+async def notifications(
+    response: Response,
+    count: bool = False,
+    visitor=Depends(current_visitor),
+    svc: ArchiveService = Depends(service),
+):
+    if not visitor:
+        raise HTTPException(401)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await svc.repo.notices(visitor, count)
+
+
+@router.post("/notifications/read", status_code=204)
+async def mark_read(
+    cid: int = 0,
+    visitor=Depends(current_visitor),
+    svc: ArchiveService = Depends(service),
+):
+    if not visitor:
+        raise HTTPException(401)
+    async with svc.db.begin():
+        await svc.repo.mark_seen(visitor, cid)

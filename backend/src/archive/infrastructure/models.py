@@ -92,3 +92,10 @@ class Collaborator(Base):
     __tablename__ = "collaborators"
     project = Column(ForeignKey("projects.id"), primary_key=True)
     visitor = Column(ForeignKey("visitors.token"), primary_key=True)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    recipient = Column(ForeignKey("visitors.token"), primary_key=True)
+    comment = Column(ForeignKey("comments.id"), primary_key=True)
+    seen = Column(Boolean, nullable=False, default=False)
