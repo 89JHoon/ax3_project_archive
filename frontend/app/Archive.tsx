@@ -1,4 +1,5 @@
 'use client'
+import { teamLabel } from './team'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
@@ -13,6 +14,7 @@ type Item = {
     title: string
     stage: number
     team: number
+    team_name: string | null
     description: string
     cover: string
     link: string | null
@@ -45,6 +47,7 @@ const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
+    [manage, setManage] = useState(false),
     [role, setRole] = useState(''),
     [track, setTrack] = useState(''),
     [name, identify] = useState(''),
@@ -74,6 +77,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     }
     set(data.items)
     identify(data.name)
+    setManage(['admin', 'own'].includes(data.permission))
     setRole(data.role || '')
     setTrack(data.track || '')
     loaded(true)
@@ -142,7 +146,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const visible = items.filter(
     ({ project: p }) =>
       (!stage || p.stage === stage) &&
-      (p.title + ' ' + p.description + ' ' + p.team + '팀')
+      (p.title + ' ' + p.description + ' ' + teamLabel(p))
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
@@ -178,7 +182,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <input
               type="search"
               aria-label="검색"
-              placeholder="프로젝트명, 소개, 팀 검색"
+              placeholder="프로젝트명, 소개, 팀명 검색"
               value={query}
               onChange={(e) => search(e.target.value)}
             />
@@ -190,6 +194,11 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
         </button>
         {name ? (
           <>
+            {manage && (
+              <Link href="/admin" className="profile-link">
+                관리
+              </Link>
+            )}
             <Link className="profile-link" href="/login">
               내 정보
             </Link>
@@ -216,7 +225,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <section className="spot">
               <div className="copy">
                 <small>
-                  IN FOCUS　/　{featured.project.stage}차 · {featured.project.team}팀
+                  IN FOCUS　/　{featured.project.stage}차 · {teamLabel(featured.project)}
                   {!featured.project.link ? ' · 예시' : ''}
                 </small>
                 <h1>{featured.project.title}</h1>
@@ -289,8 +298,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                     <span className="summary">{p.description}</span>
                   </Link>
                   <div className="stats">
-                    <b>
-                      {p.team}팀{!p.link && ' · 예시'}
+                    <b className="min-w-0 truncate" title={teamLabel(p)}>
+                      {teamLabel(p)}
+                      {!p.link && ' · 예시'}
                     </b>
                     {like(i)}
                     <Link
@@ -320,7 +330,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <Cover item={current} />
             <div className="info">
               <small>
-                AX³　 /　 {current.project.stage}차 프로젝트　·　{current.project.team}팀
+                AX³　 /　 {current.project.stage}차 프로젝트　·　{teamLabel(current.project)}
               </small>
               <h1>{current.project.title}</h1>
               <p>{current.project.description}</p>

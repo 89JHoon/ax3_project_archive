@@ -20,6 +20,22 @@ def build_engine(url):
 
 def ensure_schema(connection):
     Base.metadata.create_all(connection)
+    if "team_name" not in {
+        c["name"] for c in inspect(connection).get_columns("projects")
+    }:
+        connection.execute(
+            text("ALTER TABLE projects ADD COLUMN team_name VARCHAR(40)")
+        )
+    if "owner" not in {c["name"] for c in inspect(connection).get_columns("projects")}:
+        connection.execute(text("ALTER TABLE projects ADD COLUMN owner VARCHAR"))
+    if "permission" not in {
+        c["name"] for c in inspect(connection).get_columns("students")
+    }:
+        connection.execute(
+            text(
+                "ALTER TABLE students ADD COLUMN permission VARCHAR(16) NOT NULL DEFAULT 'member'"
+            )
+        )
     if "deleted" not in {
         c["name"] for c in inspect(connection).get_columns("projects")
     }:

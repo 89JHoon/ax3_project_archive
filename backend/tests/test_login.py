@@ -22,9 +22,13 @@ class LoginTests(ArchiveCase):
             "/participate/1", json={"body": "댓글", "name": "fake", "role": "매니저"}
         ).raise_for_status()
         self.assertEqual(c.get("/manage/students").status_code, 403)
+        member = c.get("/manage/students", headers=self.admin_headers()).json()[0]
+        self.assertEqual(member.pop("permission"), "member")
         self.assertEqual(
-            c.get("/manage/students", headers=self.admin_headers()).json(), [profile]
+            member.pop("id")[:10],
+            c.get("/auth/profile").json()["memberCode"],
         )
+        self.assertEqual(member, profile)
         public = self.other().get("/archive").json()
         self.assertIsNone(public["track"])
         post = next(item for item in public["items"] if item["project"]["id"] == 1)[
@@ -93,3 +97,29 @@ class LoginTests(ArchiveCase):
             client.get("/manage/students", headers=headers).json()[0]["role"], "매니저"
         )
         self.assertIsNone(self.other().get("/auth/profile").json()["profile"])
+
+    def test_remove_options(self):
+        c = self.client
+        headers = self.admin_headers()
+        path = "/manage/options"
+        profile = {"track": "신규 트랙", "role": "멘토", "name": "회원"}
+        google_login(c, "old")
+        for kind in ("track", "role"):
+            c.post(
+                path, headers=headers, json={"kind": kind, "label": profile[kind]}
+            ).raise_for_status()
+        c.post("/auth/profile", json=profile).raise_for_status()
+        for kind in ("track", "role"):
+            data = {"kind": kind, "label": profile[kind]}
+            self.assertEqual(c.request("DELETE", path, json=data).status_code, 403)
+            result = c.request("DELETE", path, json=data, headers=headers)
+            self.assertNotIn(profile[kind], result.json()[kind])
+        c.post("/auth/profile", json=profile).raise_for_status()
+        new = self.other()
+        google_login(new, "new")
+        self.assertEqual(new.post("/auth/profile", json=profile).status_code, 422)
+        last = {"kind": "track", "label": "AX Agentic AI 3기"}
+        self.assertEqual(
+            c.request("DELETE", path, json=last, headers=headers).status_code, 409
+        )
+        c.post(path, json=data, headers=headers).raise_for_status()

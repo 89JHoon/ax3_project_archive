@@ -1,6 +1,6 @@
 from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_oauth2_token
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from .models import LoginSession, ProfileOption, Student, Visitor
 
@@ -47,6 +47,23 @@ class IdentityRepository:
             result[kind].append(label)
         return result
 
+    async def remove_option(self, kind, label):
+        rows = (
+            await self.db.scalars(
+                select(ProfileOption)
+                .where(ProfileOption.kind == kind)
+                .order_by(ProfileOption.id)
+                .with_for_update()
+            )
+        ).all()
+        target = next((row for row in rows if row.label == label), None)
+        if target is None:
+            return False
+        if len(rows) == 1:
+            return False
+        await self.db.delete(target)
+        return True
+
     def add_option(self, kind, label):
         self.db.add(
             ProfileOption(
@@ -63,13 +80,31 @@ class IdentityRepository:
         return (
             (
                 await self.db.execute(
-                    select(Student.track, Student.role, Visitor.name)
+                    select(
+                        Student.track,
+                        Student.role,
+                        Visitor.name,
+                        Student.permission,
+                        Student.visitor,
+                    )
                     .join(Visitor)
                     .order_by(Student.track, Visitor.name)
                 )
             )
             .mappings()
             .all()
+        )
+
+    async def permission(self, visitor):
+        return await self.db.scalar(
+            select(Student.permission).where(Student.visitor == visitor)
+        )
+
+    async def grant(self, visitor, permission):
+        await self.db.execute(
+            update(Student)
+            .where(Student.visitor == visitor)
+            .values(permission=permission)
         )
 
     async def revoke(self, digest):

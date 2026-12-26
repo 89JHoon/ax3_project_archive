@@ -23,31 +23,36 @@ class ArchiveService:
             pid = message.pop("project")
             if pid in items:
                 items[pid]["comments"].append(message)
-        track, role = await self.repo.visitor_labels(token)
+        track, role, permission = await self.repo.visitor_labels(token)
         return {
             "track": track,
             "role": role,
+            "permission": permission,
             "name": name or "",
             "items": list(items.values()),
         }
 
-    async def manage(self):
-        projects = await self.repo.projects(public=False)
+    async def manage(self, access):
+        projects = await self.repo.projects(
+            public=False, owner=access[1] if access[0] == "own" else None
+        )
         items = {pid: {"project": p, "names": []} for pid, p in projects.items()}
+        if access[0] == "own":
+            return list(items.values())
         for pid, name in await self.repo.liker_names():
             if pid in items:
                 items[pid]["names"].append(name)
         return list(items.values())
 
-    async def set_deleted(self, pid, deleted):
+    async def set_deleted(self, pid, deleted, access):
         async with self.db.begin():
-            if not await self.repo.set_deleted(pid, deleted):
+            if not await self.repo.set_deleted(pid, deleted, access):
                 raise MissingProject
 
-    async def save(self, pid, fields):
+    async def save(self, pid, fields, access):
         async with self.db.begin():
             details = fields.pop("details", None)
-            saved = await self.repo.save(pid, fields, details)
+            saved = await self.repo.save(pid, fields, details, access)
             if saved is None:
                 raise MissingProject
             return saved
@@ -63,5 +68,5 @@ class ArchiveService:
             else:
                 original = await self.repo.parent(parent) if parent else None
                 message = Message.create(pid, body, category, parent, original)
-                track, role = await self.repo.visitor_labels(token)
+                track, role, permission = await self.repo.visitor_labels(token)
                 self.repo.add_message(pid, token, message, track, role)

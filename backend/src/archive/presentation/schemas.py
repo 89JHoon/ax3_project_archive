@@ -62,6 +62,13 @@ class Entry(BaseModel):
     title: str = Field(min_length=1, max_length=80)
     stage: int = Field(ge=1, le=5)
     team: int = Field(ge=1)
+    team_name: Optional[str] = Field(None, max_length=40)
+
+    @field_validator("team_name")
+    @classmethod
+    def clean_team_name(cls, value):
+        return (value or "").strip() or None
+
     description: str
     link: Optional[HttpUrl] = None
     cover: Optional[HttpUrl] = None
@@ -74,6 +81,7 @@ class ProjectView(BaseModel):
     title: str
     stage: int
     team: int
+    team_name: Optional[str]
     description: str
     link: Optional[str]
     cover: str
@@ -99,6 +107,7 @@ class ItemView(BaseModel):
 
 
 class ArchiveView(BaseModel):
+    permission: str
     track: Optional[str]
     role: Optional[str]
     name: str

@@ -10,9 +10,11 @@ class Project(Base):
     title = Column(String)
     stage = Column(Integer)
     team = Column(Integer)
+    team_name = Column(String(40))
     description = Column(String)
     link = Column(String)
     cover = Column(String)
+    owner = Column(String)
     deleted = Column(Boolean, nullable=False, server_default="0")
     published = Column(Boolean, default=True)
 
@@ -51,6 +53,7 @@ class Comment(Base):
 class Student(Base):
     __tablename__ = "students"
     subject = Column(String, primary_key=True)
+    permission = Column(String(16), nullable=False, server_default="member")
     visitor = Column(ForeignKey("visitors.token"), unique=True, nullable=False)
     role = Column(String(80))
     track = Column(String(80), nullable=False)

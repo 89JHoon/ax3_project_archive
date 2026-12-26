@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from ..application.service import ArchiveService
-from .auth import admin, issue_token
-from .login import current_visitor
+from .auth import issue_token
+from .login import current_visitor, manager
 from .login import router as login_router
 from .schemas import Action, AdminView, ArchiveView, Entry
 
@@ -39,40 +39,49 @@ async def participate(
 
 @router.get(
     "/manage",
-    dependencies=[Depends(admin)],
     response_model=list[AdminView],
     tags=["admin"],
 )
-async def manage(svc: ArchiveService = Depends(service)):
-    return await svc.manage()
+async def manage(
+    response: Response, access=Depends(manager), svc: ArchiveService = Depends(service)
+):
+    response.headers["X-AX-Scope"] = access[0]
+    return await svc.manage(access)
 
 
-@router.post("/manage", dependencies=[Depends(admin)], tags=["admin"])
-async def save(entry: Entry, pid: int = 0, svc: ArchiveService = Depends(service)):
+@router.post("/manage", tags=["admin"])
+async def save(
+    entry: Entry,
+    pid: int = 0,
+    access=Depends(manager),
+    svc: ArchiveService = Depends(service),
+):
     if not pid and (not entry.link or not entry.cover):
         raise HTTPException(422, "배포 주소와 대표 이미지 주소를 입력하세요.")
     return await svc.save(
         pid,
         entry.model_dump(
             mode="json",
-            exclude_none=False,
-            exclude={key for key in ("link", "cover") if getattr(entry, key) is None},
+            exclude={key for key in ("link", "cover") if getattr(entry, key) is None}
+            | ({"team_name"} - entry.model_fields_set),
         ),
+        access,
     )
 
 
-@router.delete(
-    "/manage/{pid}", dependencies=[Depends(admin)], tags=["admin"], status_code=204
-)
-async def trash(pid: int, svc: ArchiveService = Depends(service)):
-    await svc.set_deleted(pid, True)
+@router.delete("/manage/{pid}", tags=["admin"], status_code=204)
+async def trash(
+    pid: int, access=Depends(manager), svc: ArchiveService = Depends(service)
+):
+    await svc.set_deleted(pid, True, access)
 
 
 @router.post(
     "/manage/{pid}/restore",
-    dependencies=[Depends(admin)],
     tags=["admin"],
     status_code=204,
 )
-async def restore(pid: int, svc: ArchiveService = Depends(service)):
-    await svc.set_deleted(pid, False)
+async def restore(
+    pid: int, access=Depends(manager), svc: ArchiveService = Depends(service)
+):
+    await svc.set_deleted(pid, False, access)

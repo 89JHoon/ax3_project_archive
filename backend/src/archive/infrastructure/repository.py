@@ -14,12 +14,14 @@ class ArchiveRepository:
             return None
         return await self.db.scalar(select(Visitor.name).where(Visitor.token == token))
 
-    async def projects(self, public=True):
+    async def projects(self, public=True, owner=None):
         query = (
             select(Project, ProjectDetails.data)
             .outerjoin(ProjectDetails)
             .order_by(Project.id.desc())
         )
+        if owner is not None:
+            query = query.where(Project.owner == owner)
         if public:
             query = query.where(Project.published)
         result = {}
@@ -29,6 +31,7 @@ class ArchiveRepository:
                 "title": p.title,
                 "stage": p.stage,
                 "team": p.team,
+                "team_name": p.team_name,
                 "description": p.description,
                 "link": p.link,
                 "cover": p.cover,
@@ -88,11 +91,13 @@ class ArchiveRepository:
 
     async def visitor_labels(self, token):
         if not token:
-            return None, None
+            return None, None, "member"
         result = await self.db.execute(
-            select(Student.track, Student.role).where(Student.visitor == token)
+            select(Student.track, Student.role, Student.permission).where(
+                Student.visitor == token
+            )
         )
-        return result.first() or (None, None)
+        return result.first() or (None, None, "member")
 
     def add_message(self, pid, token, message: Message, track, role):
         self.db.add(
@@ -107,19 +112,29 @@ class ArchiveRepository:
             )
         )
 
-    async def set_deleted(self, pid, deleted):
+    async def set_deleted(self, pid, deleted, access):
         project = await self.db.get(Project, pid, with_for_update=True)
-        if project is None or project.deleted == deleted:
+        if (
+            project is None
+            or project.deleted == deleted
+            or (access[0] == "own" and project.owner != access[1])
+        ):
             return False
         project.published = False
         project.deleted = deleted
         return True
 
-    async def save(self, pid, fields, details):
+    async def save(self, pid, fields, details, access):
         project = (
-            await self.db.get(Project, pid, with_for_update=True) if pid else Project()
+            await self.db.get(Project, pid, with_for_update=True)
+            if pid
+            else Project(owner=access[1])
         )
-        if project is None or project.deleted:
+        if (
+            project is None
+            or project.deleted
+            or (access[0] == "own" and project.owner != access[1])
+        ):
             return None
         for k, v in fields.items():
             setattr(project, k, v)

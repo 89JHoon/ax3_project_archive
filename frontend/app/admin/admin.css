@@ -141,3 +141,35 @@
     font-size: 13px;
   }
 }
+.members {
+  margin-bottom: 28px;
+}
+.members code {
+  font-size: 12px;
+  color: #66748b;
+}
+.members .project-row {
+  flex-wrap: wrap;
+}
+.members select {
+  max-width: 100%;
+}
+.option-manager .tech span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.option-manager .tech button {
+  padding: 4px;
+  flex: none;
+  border-radius: 5px;
+}
+.option-manager .tech button:enabled:hover {
+  background: white;
+  color: #bb2841;
+}
+.option-manager .tech button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

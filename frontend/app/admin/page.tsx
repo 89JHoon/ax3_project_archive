@@ -1,4 +1,5 @@
 'use client'
+import { teamLabel } from '../team'
 import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft } from 'lucide-react'
 import './admin.css'
 import Link from 'next/link'
@@ -26,6 +27,7 @@ type RecordItem = {
     title: string
     stage: number
     team: number
+    team_name: string | null
     description: string
     cover: string
     link: string | null
@@ -35,7 +37,97 @@ type RecordItem = {
   }
   names: string[]
 }
+const labels = { member: '일반 회원', own: '본인 프로젝트 관리', admin: '전체 관리자' }
+type Member = {
+  name: string
+  track: string
+  role: string | null
+  permission: keyof typeof labels
+  id: string
+}
+function managementHeaders(token: string): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    'X-AX-Management': '1',
+    ...(token ? { Authorization: 'Bearer ' + token } : {}),
+  }
+}
 export default function Admin() {
+  const [scope, setScope] = useState('')
+  const [keyword, setKeyword] = useState('')
+  async function updateOption(kind: 'track' | 'role', label: string, form?: HTMLFormElement) {
+    const remove = !form
+    if (busy) return
+    if (
+      remove &&
+      !window.confirm(
+        '「' + label + '」 항목을 선택 목록에서 삭제할까요? 기존 회원의 프로필과 댓글은 유지돼요.',
+      )
+    )
+      return
+    lock(true)
+    report('')
+    try {
+      const result = await fetch('/api/manage/options', {
+        method: remove ? 'DELETE' : 'POST',
+        headers: managementHeaders(token),
+        body: JSON.stringify({ kind, label }),
+      })
+      if (result.status === 403) {
+        authorize('')
+        set(null)
+        setScope('')
+        switchTab('프로젝트')
+        notify('다시 로그인해 주세요.')
+        return
+      }
+      if (result.status === 409) {
+        report(remove ? '이미 삭제됐거나 마지막 남은 항목이에요.' : '이미 등록된 항목이에요.')
+        return
+      }
+      if (!result.ok) throw Error()
+      setOptions(await result.json())
+      form?.reset()
+      report(label + (remove ? ' 항목을 삭제했어요.' : ' 항목을 추가했어요.'))
+    } catch {
+      report('저장하지 못했어요. 연결을 확인해 주세요.')
+    } finally {
+      lock(false)
+    }
+  }
+  async function grant(member: Member, permission: Member['permission']) {
+    if (
+      !window.confirm(
+        member.name +
+          ' (' +
+          member.id.slice(0, 10) +
+          ')님의 권한을 ' +
+          labels[permission] +
+          '(으)로 변경할까요?',
+      )
+    )
+      return
+    lock(true)
+    try {
+      const result = await fetch('/api/manage/permissions/' + member.id, {
+        method: 'PUT',
+        headers: managementHeaders(token),
+        body: JSON.stringify({ permission }),
+      })
+      if (result.status === 403) {
+        window.location.reload()
+        return
+      }
+      if (!result.ok) throw Error()
+      setStudents((list) => list.map((m) => (m.id === member.id ? { ...m, permission } : m)))
+      notify(member.name + '님의 권한을 변경했어요.')
+    } catch {
+      notify('권한을 변경하지 못했어요. 다시 시도해 주세요.')
+    } finally {
+      lock(false)
+    }
+  }
+
   const [key, change] = useState(''),
     [items, set] = useState<RecordItem[] | null>(null),
     [message, notify] = useState(''),
@@ -49,16 +141,14 @@ export default function Admin() {
     ({ project: q }) =>
       q.deleted === trash &&
       (!stage || q.stage === Number(stage)) &&
-      (q.title + ' ' + q.team + '팀').toLowerCase().includes(query.trim().toLowerCase()),
+      (q.title + ' ' + teamLabel(q)).toLowerCase().includes(query.trim().toLowerCase()),
   )
   function openEditor(value: number) {
     edit(value)
     notify('')
     window.scrollTo(0, 0)
   }
-  const [students, setStudents] = useState<{ name: string; track: string; role: string | null }[]>(
-    [],
-  )
+  const [students, setStudents] = useState<Member[]>([])
   const [options, setOptions] = useState<{ track: string[]; role: string[] }>({
     track: [],
     role: [],
@@ -66,7 +156,7 @@ export default function Admin() {
   const [feedback, report] = useState('')
   const [token, authorize] = useState('')
   const p = items?.find((i) => i.project.id === id)?.project
-  async function request(data?: FormData, target?: RecordItem['project']) {
+  async function request(data?: FormData, target?: RecordItem['project'], google = false) {
     if (busy) return
     if (
       target &&
@@ -82,7 +172,7 @@ export default function Admin() {
     notify('')
     try {
       let access = token
-      if (!access) {
+      if (!access && !google && !scope) {
         const auth = await fetch('/api/admin/token', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + key },
@@ -90,11 +180,19 @@ export default function Admin() {
         if (!auth.ok) throw Error('관리 키를 확인해 주세요.')
         access = (await auth.json()).access_token
       }
-      const headers = { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' }
+      const headers = managementHeaders(access)
       function checkAuth(response: Response) {
         if (response.status === 403) {
           authorize('')
-          throw Error('관리 세션이 만료됐어요. 관리 키를 다시 입력해 주세요.')
+          setScope('')
+          set(null)
+          setStudents([])
+          switchTab('프로젝트')
+          throw Error(
+            access
+              ? '관리 키를 다시 입력해 주세요.'
+              : 'Google 로그인 상태와 부여받은 관리 권한을 확인해 주세요.',
+          )
         }
       }
       if (target) {
@@ -162,13 +260,17 @@ export default function Admin() {
       const r = await fetch('/api/manage', { headers, cache: 'no-store' })
       checkAuth(r)
       if (!r.ok) throw Error('서버의 ADMIN_KEY 설정과 관리 키를 확인해 주세요.')
-      const list = await fetch('/api/manage/students', { headers, cache: 'no-store' })
-      checkAuth(list)
-      if (!list.ok) throw Error('회원 정보를 불러오지 못했어요.')
-      const form = await fetch('/api/auth/profile', { cache: 'no-store' })
-      if (!form.ok) throw Error('항목을 불러오지 못했어요.')
-      setOptions((await form.json()).options)
-      setStudents(await list.json())
+      const level = r.headers.get('X-AX-Scope') || 'own'
+      if (level !== 'own') {
+        const list = await fetch('/api/manage/students', { headers, cache: 'no-store' })
+        checkAuth(list)
+        if (!list.ok) throw Error('회원 정보를 불러오지 못했어요.')
+        const form = await fetch('/api/auth/profile', { cache: 'no-store' })
+        if (!form.ok) throw Error('항목을 불러오지 못했어요.')
+        setOptions((await form.json()).options)
+        setStudents(await list.json())
+      } else setStudents([])
+      setScope(level)
       set(await r.json())
       change('')
       authorize(access)
@@ -185,7 +287,15 @@ export default function Admin() {
         <Link className="logo" href="/">
           AX³
         </Link>
-        <strong>관리자</strong>
+        <strong>
+          {scope === 'own'
+            ? '내 프로젝트'
+            : scope === 'admin'
+              ? '전체 관리자'
+              : scope === 'root'
+                ? '최고 관리자'
+                : '관리자'}
+        </strong>
         <Link className="ml-auto text-sm" href="/">
           아카이브 보기 ↗
         </Link>
@@ -196,7 +306,13 @@ export default function Admin() {
         {!items && (
           <>
             <h1>관리자 로그인</h1>
-            <p>프로젝트와 회원 정보를 관리하려면 관리 키를 입력하세요.</p>
+            <p>
+              권한을 받은 회원은{' '}
+              <Link className="underline" href="/login">
+                Google 로그인
+              </Link>{' '}
+              후 아래 버튼을 눌러 주세요.
+            </p>
           </>
         )}
         {message && (
@@ -212,16 +328,29 @@ export default function Admin() {
                 request()
               }}
             >
-              <label>
-                관리 키<input type="password" required onChange={(e) => change(e.target.value)} />
-              </label>
-              <button className="solid">열기</button>
+              <button
+                type="button"
+                className="solid mb-6"
+                onClick={() => request(undefined, undefined, true)}
+              >
+                로그인한 계정으로 관리하기
+              </button>
+              <details>
+                <summary>관리 키로 접속 · 권한 부여</summary>
+                <label>
+                  관리 키<input type="password" required onChange={(e) => change(e.target.value)} />
+                </label>
+                <button className="solid">열기</button>
+              </details>
             </form>
           ) : (
             <>
               {id < 0 && (
                 <nav>
-                  {['프로젝트', '휴지통', '회원 · 설정'].map((t) => (
+                  {(scope === 'own'
+                    ? ['프로젝트', '휴지통']
+                    : ['프로젝트', '휴지통', '회원 · 설정']
+                  ).map((t) => (
                     <button
                       key={t}
                       aria-pressed={tab === t}
@@ -239,9 +368,61 @@ export default function Admin() {
               )}
               {tab === '회원 · 설정' && (
                 <>
+                  <section className="members">
+                    <h1>
+                      회원 권한 <small>{students.length}</small>
+                    </h1>
+                    <p>
+                      {scope === 'root'
+                        ? '내 정보의 회원 코드를 확인하고 권한을 선택하세요. 일반 회원으로 변경하면 관리 권한이 회수돼요.'
+                        : '권한 변경은 관리 키로 접속할 때만 가능해요.'}
+                    </p>
+                    <input
+                      type="search"
+                      aria-label="회원 검색"
+                      placeholder="이름, 트랙, 회원 코드 검색"
+                      value={keyword}
+                      onChange={(e) => setKeyword(e.target.value)}
+                    />
+                    {students
+                      .filter((m) =>
+                        [m.name, m.track, m.id.slice(0, 10)]
+                          .join(' ')
+                          .toLowerCase()
+                          .includes(keyword.trim().toLowerCase()),
+                      )
+                      .map((m) => (
+                        <div key={m.id} className="admin-line project-row">
+                          <div>
+                            <strong>{m.name}</strong>
+                            <p>
+                              {m.track} · {m.role || '구분 미선택'}
+                            </p>
+                            <code>{m.id.slice(0, 10)}</code>
+                          </div>
+                          {scope === 'root' ? (
+                            <select
+                              aria-label={m.name + ' 관리 권한'}
+                              value={m.permission}
+                              onChange={(e) => grant(m, e.target.value as Member['permission'])}
+                            >
+                              {Object.entries(labels).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                  {v}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span>{labels[m.permission]}</span>
+                          )}
+                        </div>
+                      ))}
+                  </section>
                   <section className="option-manager">
                     <h2>프로필 항목 관리</h2>
-                    <p>구분은 소속을 표시하며 관리자 권한과 별개예요.</p>
+                    <p>
+                      구분은 관리자 권한과 별개예요. 교육 트랙과 구분은 각각 하나 이상 남겨 주세요.
+                    </p>
                     {(['track', 'role'] as const).map((kind) => {
                       const title = kind === 'track' ? '교육 트랙' : '구분'
                       return (
@@ -252,38 +433,28 @@ export default function Admin() {
                             const form = e.currentTarget
                             const label = String(new FormData(form).get('label')).trim()
                             if (!label) return
-                            try {
-                              const result = await fetch('/api/manage/options', {
-                                method: 'POST',
-                                headers: {
-                                  Authorization: 'Bearer ' + token,
-                                  'Content-Type': 'application/json',
-                                },
-                                body: JSON.stringify({ kind, label }),
-                              })
-                              if (result.status === 403) {
-                                authorize('')
-                                set(null)
-                                notify('관리 키를 다시 입력해 주세요.')
-                                return
-                              }
-                              if (result.status === 409) {
-                                report('이미 등록된 항목이에요.')
-                                return
-                              }
-                              if (!result.ok) throw Error()
-                              setOptions(await result.json())
-                              form.reset()
-                              report(title + '에 ' + label + ' 항목을 추가했어요.')
-                            } catch {
-                              report('저장하지 못했어요. 연결을 확인해 주세요.')
-                            }
+                            void updateOption(kind, label, form)
                           }}
                         >
                           <strong>{title}</strong>
                           <div className="tech">
                             {options[kind].map((label) => (
-                              <span key={label}>{label}</span>
+                              <span key={label}>
+                                {label}
+                                <button
+                                  type="button"
+                                  aria-label={title + ' ' + label + ' 삭제'}
+                                  disabled={options[kind].length === 1}
+                                  title={
+                                    options[kind].length === 1
+                                      ? '최소 한 개의 항목이 필요해요.'
+                                      : '삭제'
+                                  }
+                                  onClick={() => updateOption(kind, label)}
+                                >
+                                  <Trash2 />
+                                </button>
+                              </span>
                             ))}
                           </div>
                           <div className="flex items-center gap-3">
@@ -301,14 +472,6 @@ export default function Admin() {
                     })}
                     <p role="status">{feedback}</p>
                   </section>
-                  <details className="mb-6">
-                    <summary>등록 회원 {students.length}명</summary>
-                    {students.map((student, i) => (
-                      <p key={i}>
-                        {student.track} · {student.role || '구분 미선택'} · {student.name}
-                      </p>
-                    ))}
-                  </details>
                 </>
               )}
               {tab !== '회원 · 설정' && id < 0 && (
@@ -331,7 +494,7 @@ export default function Admin() {
                     <input
                       type="search"
                       aria-label="프로젝트 검색"
-                      placeholder="프로젝트명 또는 팀 검색"
+                      placeholder="프로젝트명, 팀 번호, 팀명 검색"
                       value={query}
                       onChange={(e) => search(e.target.value)}
                     />
@@ -361,7 +524,7 @@ export default function Admin() {
                     <article key={q.id} className="admin-line project-row">
                       <div className="min-w-0 mr-auto">
                         <p>
-                          {q.stage}차 · {q.team}팀{' '}
+                          {q.stage}차 · {teamLabel(q)}{' '}
                           {!trash && (
                             <span data-public={q.published}>{q.published ? '공개' : '비공개'}</span>
                           )}
@@ -394,12 +557,6 @@ export default function Admin() {
                     </article>
                   ))}
                 </>
-              )}
-              {!token && (
-                <label>
-                  세션 갱신을 위한 관리 키
-                  <input type="password" value={key} onChange={(e) => change(e.target.value)} />
-                </label>
               )}
               {id >= 0 && (
                 <>
@@ -442,6 +599,15 @@ export default function Admin() {
                         />
                       </label>
                     </div>
+                    <label>
+                      팀명 (선택)
+                      <input
+                        name="team_name"
+                        maxLength={40}
+                        placeholder="예: KANT"
+                        defaultValue={p?.team_name ?? ''}
+                      />
+                    </label>
                     <label>
                       소개
                       <textarea name="description" required defaultValue={p?.description} />

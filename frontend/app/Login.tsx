@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 type ProfileForm = {
   authenticated: boolean
+  memberCode: string | null
   options: { track: string[]; role: string[] }
   profile: { name: string; track: string; role: string | null } | null
 }
@@ -120,6 +121,11 @@ export default function Login({ done }: { done: () => void }) {
             void send('profile', Object.fromEntries(new FormData(e.currentTarget)))
           }}
         >
+          {profile.memberCode && (
+            <p>
+              회원 코드 <code>{profile.memberCode}</code>
+            </p>
+          )}
           <p>새 글과 댓글에는 작성 당시의 트랙명, 이름, 구분이 공개돼요.</p>
           <label>
             교육 트랙
@@ -141,6 +147,9 @@ export default function Login({ done }: { done: () => void }) {
               <option value="" disabled>
                 구분을 선택해 주세요
               </option>
+              {saved?.role && !profile.options.role.includes(saved.role) && (
+                <option value={saved.role}>{saved.role} (기존)</option>
+              )}
               {profile.options.role.map((label) => (
                 <option key={label}>{label}</option>
               ))}

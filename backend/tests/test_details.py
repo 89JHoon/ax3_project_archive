@@ -14,6 +14,7 @@ class DetailsTest(ArchiveCase):
         }
         entry = {
             "title": "Test",
+            "team_name": " KANT ",
             "stage": 1,
             "team": 2,
             "description": "demo",
@@ -25,13 +26,25 @@ class DetailsTest(ArchiveCase):
         result.raise_for_status()
         url = f"/manage?pid={result.json()}"
         project = client.get("/archive").json()["items"][0]["project"]
+        self.assertEqual(project["team_name"], "KANT")
         self.assertEqual(project["cover"], entry["cover"])
         self.assertEqual(project["details"], details)
+        entry["team_name"] = "새 팀"
         details["notion"] = "https://app.notion.com/p/demo"
         client.post(url, json=entry, headers=headers).raise_for_status()
         self.assertEqual(
             client.get("/manage", headers=headers).json()[0]["project"]["details"],
             details,
+        )
+        self.assertEqual(
+            client.get("/manage", headers=headers).json()[0]["project"]["team_name"],
+            "새 팀",
+        )
+        client.post(
+            url, json={**entry, "team_name": " "}, headers=headers
+        ).raise_for_status()
+        self.assertIsNone(
+            client.get("/archive").json()["items"][0]["project"]["team_name"]
         )
         for field, value in [
             ("notion", "https://notion.so.example.org/a"),
