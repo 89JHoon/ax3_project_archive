@@ -144,7 +144,7 @@ def participate(pid:int, a:Action, request:Request, response:Response, db=Depend
             raise HTTPException(422)
         if a.parent:
             parent = db.get(Comment,a.parent)
-            if not parent or parent.project!=pid or parent.parent:
+            if not parent or parent.project!=pid:
                 raise HTTPException(400)
         db.add(Comment(project=pid,visitor=token,body=a.body.strip(),parent=a.parent or None))
     db.commit()

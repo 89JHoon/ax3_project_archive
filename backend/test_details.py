@@ -40,3 +40,33 @@ class DetailsTest(unittest.TestCase):
                 invalid = dict(entry, details={**details,field:value})
                 self.assertEqual(client.post(url,json=invalid,headers=headers).status_code,422)
             engine.dispose()
+
+    def test_multiple_conversations(self):
+        with TemporaryDirectory() as folder:
+            engine = create_engine(f"sqlite:///{folder}/threads.db")
+            main.Base.metadata.create_all(engine)
+            with Session(engine) as db:
+                db.add_all([main.Project(id=1), main.Project(id=2)])
+                db.commit()
+
+            def session():
+                with Session(engine) as db:
+                    yield db
+
+            with patch.dict(main.app.dependency_overrides, {main.session:session}):
+                a,b,c = [TestClient(main.app) for _ in range(3)]
+                for client in (a,b,c):
+                    self.addCleanup(client.close)
+                for client,name,body,parent in [
+                    (a,'민수','첫 질문',0),(b,'지우','다른 질문',0),
+                    (b,'','첫 댓글',1),(c,'수아','두 번째 댓글',1),
+                    (a,'','추가 질문',3),(c,'','추가 답변',5),
+                    (a,'','다른 질문의 댓글',2),(b,'','두 번째 답글',3)]:
+                    client.post('/participate/1',json=dict(name=name,body=body,parent=parent)).raise_for_status()
+                data = c.get('/archive').json()['items']
+                comments = next(i['comments'] for i in data if i['project']['id']==1)
+                self.assertEqual([i['parent'] for i in comments],[None,None,1,1,3,5,2,3])
+                self.assertEqual([i['name'] for i in comments],['민수','지우','지우','수아','민수','수아','민수','지우'])
+                for pid,parent in [(2,3),(1,999)]:
+                    self.assertEqual(c.post(f'/participate/{pid}',json=dict(body='bad',parent=parent)).status_code,400)
+            engine.dispose()

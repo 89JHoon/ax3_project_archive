@@ -2,9 +2,9 @@
 import ProjectDetails, {type Details} from './ProjectDetails'
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
-import {ArrowLeft,ArrowRight,ArrowUpRight,Heart,MessageCircle,Search,X,Send} from 'lucide-react'
+import {ArrowLeft,ArrowRight,ArrowUpRight,Heart,MessageCircle,Search,X} from 'lucide-react'
 
-type Comment={id:number,name:string,body:string,parent:number|null}
+import Discussion, {type Comment} from './Discussion'
 type Item={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string|null,details:Details|null},likes:number,liked:boolean,comments:Comment[]}
 function Cover({item}:{item:Item}){
  const {cover,title}=item.project
@@ -13,8 +13,10 @@ function Cover({item}:{item:Item}){
 const questions=(i:Item)=>i.comments.filter(c=>!c.parent)
 export default function Archive({projectId=0}:{projectId?:number}){
  const [items,set]=useState<Item[]>([]),[name,identify]=useState(''),[query,search]=useState(''),[stage,filter]=useState(0),[sort,order]=useState('최신순')
- const [id,open]=useState(0),[body,write]=useState(''),[parent,reply]=useState(0),[pending,ask]=useState<null|{pid:number,like:boolean}>(null)
+ const [id,open]=useState(0),[drafts,setDrafts]=useState<Record<number,string>>({}),[parent,reply]=useState(0),[pending,ask]=useState<null|{pid:number,like:boolean}>(null)
  const [error,warn]=useState(''),[busy,lock]=useState(false),[ready,loaded]=useState(false)
+ const body=drafts[parent]??''
+ function write(value:string){setDrafts(old=>({...old,[parent]:value}))}
  async function load(){
   const r=await fetch('/api/archive',{cache:'no-store'})
   if(!r.ok)throw Error()
@@ -22,9 +24,9 @@ export default function Archive({projectId=0}:{projectId?:number}){
   set(data.items);identify(data.name);loaded(true)
  }
  useEffect(()=>{load().catch(()=>warn('작품을 불러오지 못했어요. 새로고침해 주세요.'))},[])
- function close(){open(0);reply(0);write('');ask(null)}
+ function close(){open(0);ask(null)}
  useEffect(()=>{
-  function key(e:KeyboardEvent){if(e.key==='Escape') pending?ask(null):close()}
+  function key(e:KeyboardEvent){if(e.key==='Escape') pending?ask(null):id?close():reply(0)}
   window.addEventListener('keydown',key)
   document.body.style.overflow=id||pending?'hidden':''
   return ()=>window.removeEventListener('keydown',key)
@@ -33,7 +35,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
   if(!name&&!visitor)return ask({pid,like})
   lock(true);warn('')
   try{
-   const r=await fetch('/api/participate/'+pid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:visitor,like,body,parent})})
+   const r=await fetch('/api/participate/'+pid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:visitor,like,...(like?{}:{body,parent})})})
    if(r.status===401){identify('');ask({pid,like});return}
    if(!r.ok)throw Error()
    ask(null);if(!like){write('');reply(0)}
@@ -109,16 +111,9 @@ export default function Archive({projectId=0}:{projectId?:number}){
  </div>
  </section>
  <ProjectDetails project={current.project}/>
- <section id="questions" className="discussion">
-  <h3>질문과 답변 · {questions(current).length}</h3>
- {questions(current).map(c=><div className="thread" key={c.id}><b>{c.name}</b><p>{c.body}</p><button onClick={()=>{reply(c.id);document.getElementById("question-input")?.focus()}}>답변하기</button>
- {current.comments.filter(r=>r.parent===c.id).map(r=><div className="ml-6 mt-3" key={r.id}><b>↳ {r.name}</b><p>{r.body}</p></div>)}</div>)}
- {parent!==0&&<button onClick={()=>reply(0)}>{current.comments.find(c=>c.id===parent)?.name}님에게 답변 중 ×</button>}
- <form className="flex gap-2" onSubmit={e=>{e.preventDefault();if(body.trim())act(projectId,false)}}>
- <input id="question-input" required maxLength={800} value={body} onChange={e=>write(e.target.value)} placeholder={parent?'답변을 작성하세요':'질문을 남겨주세요'}/><button aria-label="등록" disabled={busy}><Send/></button></form>
- {name&&<p>{name} 이름으로 공개돼요.</p>}
+ <Discussion comments={current.comments} name={name} busy={busy} parent={parent}
+   reply={reply} body={body} write={write} submit={()=>act(projectId,false)}/>
 
- </section>
  </>}
  <footer>AX AGENTIC AI　/　03 <a href="/admin">프로젝트 등록 ↗</a></footer>
  {error&&<button className="error" onClick={()=>warn('')}>{error} ×</button>}
@@ -126,7 +121,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
  <section className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
  <button className="close" aria-label="닫기" onClick={()=>pending?ask(null):close()}><X/></button>
  {pending?<form onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get('visitor')).trim();if(v)act(pending.pid,pending.like,v)}}>
- <h2>처음 참여하시나요?</h2><p>이름을 이 브라우저에 30일간 기억해요. 좋아요를 누른 이름은 관리자만 보고, 질문과 답변에는 이름이 공개돼요.</p>
+ <h2>처음 참여하시나요?</h2><p>이름을 이 브라우저에 30일간 기억해요. 좋아요를 누른 이름은 관리자만 보고, 질문과 댓글에는 이름이 공개돼요.</p>
  <input autoFocus name="visitor" placeholder="이름" required maxLength={24} pattern=".*\S.*"/>
  <button disabled={busy} className="solid">{pending.like?'좋아요 남기기':'등록하기'}</button></form>
  :<><h2>AX³ Project Archive</h2><p>AX Agentic AI 3기 수강생들이 다섯 차례에 걸쳐 만든 프로젝트를 모았어요. 작품을 열어 서비스를 살펴보고 궁금한 점을 남겨 주세요.</p></>}
