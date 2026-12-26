@@ -132,3 +132,29 @@ h1{margin:12px 0 8px;font-size:36px}.discover{margin:22px 0 0;padding:10px 13px;
 .pager{position:absolute;right:17px;bottom:24px;gap:8px;font-size:10px}
 .sectionTitle{margin-top:30px}nav{justify-content:space-between;gap:0}
 .modal{padding:20px}}
+
+.project,.poster,.discover,.stats a,.actions,.actions a { display:flex; align-items:center; gap:6px }
+.project {align-items:stretch;gap:0}
+.stats a {min-height:44px;min-width:44px;justify-content:center}
+.detail {display:grid;grid-template-columns:55fr 45fr;background:#101d33;color:white;border-radius:22px;overflow:hidden;align-items:center}
+.detail .cover {border-radius:0}
+.info {padding:clamp(24px,4vw,64px);min-width:0}
+.info h1 {font-size:clamp(36px,4.4vw,64px);margin:24px 0 16px}
+.info p {color:#d1deee;white-space:pre-wrap;word-break:keep-all}
+.actions {margin-top:30px;gap:14px;flex-wrap:wrap;font-size:14px}
+.actions button,.visit {border:1px solid #8395ae;padding:12px 18px;border-radius:32px}
+.visit {background:#bfdeff;color:#101d33;font-weight:700}
+.actions button.red {color:#ffa7bb}
+.actions span,.share {color:#bfdeff;font-size:13px}
+.share {margin-top:20px;text-decoration:underline;text-underline-offset:4px}
+.share:hover,.actions button:hover {color:white}
+.discussion {max-width:800px;margin:52px auto;scroll-margin-top:25px}
+.discussion form {border:1px solid #d6deea;border-radius:16px;padding:10px 12px 10px 18px;margin:18px 0}
+.discussion form:focus-within {border-color:#5274aa}
+.discussion input {min-width:0;flex:1;outline:none}
+.discussion form button {background:#101d33;color:white;padding:13px;border-radius:50%}
+.discussion .thread {padding:18px 0;border-color:#e2e7ee}
+.discussion .thread button {color:#395f92;padding:7px 0}
+.discussion .thread div {padding:15px;border-radius:10px;background:#f3f7fc}
+.solid {background:#101d33;color:white}
+@media(max-width:760px){.detail{grid-template-columns:100%}.discussion{margin:30px auto}.topbar{font-size:13px}}
