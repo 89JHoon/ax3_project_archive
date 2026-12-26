@@ -171,7 +171,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   }
   const [slide, move] = useState(0)
   const featured = items.find((item) => item.project.id === banner[slide % banner.length])
-  const show = featured && !query && !stage
+  const show = featured
   return (
     <main>
       <header className="topbar">
