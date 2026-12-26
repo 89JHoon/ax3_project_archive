@@ -33,3 +33,30 @@ npm run dev -- --hostname 127.0.0.1 --port 3013 --webpack
 - frontend에서 `npm ci` 후 `npm run build` 실행
 - backend에서 `.venv/bin/python -m pip install -r requirements-dev.txt` 후 `.venv/bin/python -m unittest -v` 실행
 - API 테스트는 독립적인 임시 SQLite DB를 사용한다.
+
+## AX3 백엔드 구조
+
+[AX3 4계층 교안](https://app.notion.com/p/b2e709f0309e828dabe401ad71611145)에 따라 작품과 참여 기능을 `backend/src/archive`에 모았다.
+
+| 계층 | 담당 역할 |
+| --- | --- |
+| presentation | FastAPI 라우터, Pydantic 요청·응답, 관리자 인증, 방문자 쿠키 |
+| application | ArchiveService가 공개 여부, 방문자 처리, 저장 순서와 트랜잭션 관리 |
+| domain | Message가 공백, 다른 프로젝트에 대한 답글을 거부하고 원글 분류를 상속 |
+| infrastructure | SQLAlchemy 모델, 비동기 세션과 쿼리, 기존 테이블 호환 처리 |
+
+예를 들어 답글 요청은 routes.participate에서 시작한다. ArchiveService가 원글을 읽고 Message.create가 분류를 정한다. 저장이 성공한 경우에만 방문자 쿠키를 반환한다. 오류가 나면 임시 방문자 생성도 함께 롤백한다. API 문서는 http://127.0.0.1:8013/docs 에서 확인한다.
+
+### 환경 설정과 인증
+
+- backend/.env.example을 backend/.env로 복사한다. 시스템 환경변수가 파일보다 우선한다.
+- DATABASE_URL을 비우면 로컬 SQLite를 사용한다. PostgreSQL은 psycopg 비동기 드라이버를 사용하며 예시 자료를 추가하지 않는다. DB 전환은 기존 데이터 이전과 별개다.
+- 전용 Supabase DB의 PostgreSQL 연결 문자열을 사용한다. 첫 기동 시 테이블 생성 권한과 기존 comments 테이블에 category 컬럼을 추가할 권한이 필요할 수 있다. 운영 전 Supabase Data API에 테이블이 노출되지 않도록 설정한다.
+- 관리 화면은 ADMIN_KEY로 POST /admin/token을 호출한다. 이후 /manage에는 발급된 30분짜리 Bearer JWT만 사용한다. ADMIN_KEY 미설정 시 관리 기능이 잠긴다. 운영 환경에서는 별도로 생성한 JWT_SECRET을 모든 서버에 동일하게 설정한다. 비워 두면 프로세스별 임시 키를 사용한다.
+- 프론트엔드는 frontend/.env.example을 참고해 API_ORIGIN을 설정한다. DB와 관리자 비밀 값은 백엔드에만 둔다.
+
+### 추가 검증
+
+- frontend에서 npm run lint, npm run format:check, npm run build를 실행한다.
+- backend에서 가상환경을 활성화하고 ruff check main.py src tests 및 ruff format --check main.py src tests를 실행한다.
+- python -m unittest -v는 SQLite로 독립적인 테스트를 실행한다. TEST_POSTGRES_URL을 설정하면 PostgreSQL에 테스트 데이터를 기록하므로 반드시 폐기 가능한 테스트 전용 DB를 지정한다. CI에서는 임시 PostgreSQL 서비스를 사용한다.
