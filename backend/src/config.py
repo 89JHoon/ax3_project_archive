@@ -14,6 +14,7 @@ class Settings:
     admin_key: str = field(default="", repr=False)
     jwt_secret: str = field(default_factory=lambda: token_urlsafe(48), repr=False)
     seed_demo: bool = False
+    google_client_id: str = ""
 
     @classmethod
     def load(cls):
@@ -27,4 +28,5 @@ class Settings:
             env.get("ADMIN_KEY") or "",
             secret,
             not url,
+            env.get("GOOGLE_CLIENT_ID") or "",
         )

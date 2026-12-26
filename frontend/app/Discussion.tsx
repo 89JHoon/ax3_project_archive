@@ -137,7 +137,7 @@ export default function Discussion({
           }
         />
         <div className="send-row">
-          <span>{name ? name + ' 이름으로 공개돼요.' : '처음 등록할 때 이름을 입력해요.'}</span>
+          <span>{name ? name + ' 이름으로 공개돼요.' : '로그인 후 등록할 수 있어요.'}</span>
           <button disabled={busy || !body.trim()}>
             <Send />
             {target ? '답글' : labels[category]} 등록

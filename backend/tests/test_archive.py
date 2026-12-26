@@ -1,4 +1,4 @@
-from .support import ArchiveCase
+from .support import ArchiveCase, enroll
 
 
 class ArchiveTests(ArchiveCase):
@@ -13,6 +13,7 @@ class ArchiveTests(ArchiveCase):
         self.assertEqual(self.client.get("/manage").status_code, 403)
         url = "/participate/1"
         self.assertEqual(self.client.post(url, json={"like": True}).status_code, 401)
+        enroll(self.client, "visitor-A")
         self.client.post(
             url, json={"like": True, "name": "visitor-A"}
         ).raise_for_status()
@@ -25,6 +26,7 @@ class ArchiveTests(ArchiveCase):
 
     def test_reply_stays_on_project(self):
         url = "/participate/2"
+        enroll(self.client, "작성자")
         self.client.post(
             url, json={"name": "작성자", "body": "질문"}
         ).raise_for_status()
@@ -76,6 +78,7 @@ class ArchiveTests(ArchiveCase):
         )
 
     def test_rollback(self):
+        enroll(self.client, "new")
         result = self.client.post("/participate/1", json={"name": "new", "body": " "})
         self.assertEqual(result.status_code, 422)
         self.assertNotIn("ax", result.cookies)

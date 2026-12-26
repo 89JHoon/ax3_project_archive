@@ -820,3 +820,65 @@ a.repo {
     gap: 3px;
   }
 }
+.account {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #101d33;
+  color: white;
+  padding: 9px 15px;
+  border-radius: 25px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.account span {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account:hover {
+  background: #244674;
+  color: white;
+}
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.login-page .modal {
+  width: min(100%, 460px);
+  box-shadow: 0 16px 80px #14284412;
+  border: 1px solid #dbe4f1;
+}
+.login-box small {
+  color: #586f92;
+}
+.login-box h2 {
+  margin-top: 18px;
+}
+.login-box p {
+  margin-bottom: 20px;
+  word-break: keep-all;
+}
+.login-info {
+  background: #f1f6fc;
+  padding: 16px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.google-entry {
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  .topbar .about,
+  .account span {
+    display: none;
+  }
+  .topbar .account {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .topbar input {
+    width: min(33vw, 145px);
+  }
+}

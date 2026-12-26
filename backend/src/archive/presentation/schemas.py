@@ -45,7 +45,6 @@ class Details(BaseModel):
 
 
 class Action(BaseModel):
-    name: str = Field("", max_length=24)
     body: str = Field("", max_length=800)
     category: Literal["question", "cheer", "suggestion"] = "question"
     parent: int = 0

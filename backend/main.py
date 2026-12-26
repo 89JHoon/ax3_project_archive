@@ -34,7 +34,7 @@ def create_app(settings: Optional[Settings] = None):
     app.include_router(router)
     errors = {
         MissingProject: (404, "프로젝트를 찾을 수 없어요."),
-        UnknownVisitor: (401, "이름을 입력해 주세요."),
+        UnknownVisitor: (401, "로그인하고 수강생 정보를 입력해 주세요."),
         WrongThread: (400, "이 프로젝트에 없는 댓글이에요."),
         EmptyMessage: (422, "내용을 입력해 주세요."),
     }

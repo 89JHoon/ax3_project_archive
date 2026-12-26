@@ -2,9 +2,12 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from ..application.service import ArchiveService
 from .auth import admin, issue_token
+from .login import current_visitor
+from .login import router as login_router
 from .schemas import Action, AdminView, ArchiveView, Entry
 
 router = APIRouter()
+router.include_router(login_router)
 router.post("/admin/token", tags=["admin"])(issue_token)
 
 
@@ -14,29 +17,23 @@ async def service(request: Request):
 
 
 @router.get("/archive", response_model=ArchiveView)
-async def archive(request: Request, svc: ArchiveService = Depends(service)):
-    return await svc.archive(request.cookies.get("ax", ""))
+async def archive(
+    response: Response,
+    visitor: str = Depends(current_visitor),
+    svc: ArchiveService = Depends(service),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    return await svc.archive(visitor)
 
 
 @router.post("/participate/{pid}")
 async def participate(
     pid: int,
     a: Action,
-    request: Request,
-    response: Response,
+    visitor: str = Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
-    token = await svc.participate(pid, request.cookies.get("ax", ""), **a.model_dump())
-    if token:
-        response.set_cookie(
-            "ax",
-            token,
-            httponly=True,
-            samesite="lax",
-            max_age=2592000,
-            secure=request.url.scheme == "https"
-            or request.headers.get("x-forwarded-proto") == "https",
-        )
+    await svc.participate(pid, visitor, **a.model_dump())
     return True
 
 

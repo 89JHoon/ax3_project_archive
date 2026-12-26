@@ -17,6 +17,7 @@ class ArchiveCase(unittest.TestCase):
                 f"sqlite:///{folder.name}/test.db",
                 admin_key="test-only",
                 seed_demo=True,
+                google_client_id="test-client",
             )
         )
         stack = ExitStack()
@@ -35,3 +36,23 @@ class ArchiveCase(unittest.TestCase):
         )
         result.raise_for_status()
         return {"Authorization": "Bearer " + result.json()["access_token"]}
+
+
+def google_login(client, subject):
+    from unittest.mock import patch
+
+    config = client.get("/auth/config").json()
+    with patch(
+        "src.archive.infrastructure.identity.verify_oauth2_token",
+        return_value={"sub": subject, "nonce": config["nonce"]},
+    ):
+        login = client.post("/auth/google", json={"credential": "test"})
+        login.raise_for_status()
+        return login.json()["ready"]
+
+
+def enroll(client, name):
+    if not google_login(client, name):
+        client.post(
+            "/auth/profile", json={"name": name, "track": "테스트 트랙"}
+        ).raise_for_status()

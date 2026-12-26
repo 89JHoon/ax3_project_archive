@@ -43,3 +43,17 @@ class Comment(Base):
     parent = Column(ForeignKey("comments.id"))
 
     category = Column(String(12), nullable=False, server_default="question")
+
+
+class Student(Base):
+    __tablename__ = "students"
+    subject = Column(String, primary_key=True)
+    visitor = Column(ForeignKey("visitors.token"), unique=True, nullable=False)
+    track = Column(String(80), nullable=False)
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    digest = Column(String, primary_key=True)
+    subject = Column(String, nullable=False)
+    expires = Column(Integer, nullable=False, index=True)

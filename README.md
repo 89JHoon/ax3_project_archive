@@ -18,7 +18,7 @@ npm run dev -- --hostname 127.0.0.1 --port 3013 --webpack
 - http://127.0.0.1:3013/admin 은 백엔드를 시작할 때 환경변수 ADMIN_KEY를 지정한 경우에만 사용할 수 있다. 운영용 비밀 값은 저장소에 넣지 않는다.
 - 백엔드 DATABASE_URL에 PostgreSQL 접속 주소를 지정하면 빈 테이블로 시작한다. 운영 전 Supabase API에서 테이블 공개 권한을 제한한다.
 - 프론트엔드 API_ORIGIN은 백엔드 주소로 빌드 전에 지정한다. 로컬 기본값은 http://127.0.0.1:8013 이다.
-- 브라우저 쿠키로 방문자를 구분한다. 작성자 이름은 본인이 입력하며 신원을 보증하지 않는다.
+- 프로젝트 열람은 공개한다. 참여하려면 Google 로그인 후 트랙명과 이름을 등록해야 한다. 두 항목은 본인이 직접 입력하며 수강 여부는 별도로 검증하지 않는다.
 
 ## 개발 흐름
 
@@ -45,7 +45,7 @@ npm run dev -- --hostname 127.0.0.1 --port 3013 --webpack
 | domain | Message가 공백, 다른 프로젝트에 대한 답글을 거부하고 원글 분류를 상속 |
 | infrastructure | SQLAlchemy 모델, 비동기 세션과 쿼리, 기존 테이블 호환 처리 |
 
-예를 들어 답글 요청은 routes.participate에서 시작한다. ArchiveService가 원글을 읽고 Message.create가 분류를 정한다. 저장이 성공한 경우에만 방문자 쿠키를 반환한다. 오류가 나면 임시 방문자 생성도 함께 롤백한다. API 문서는 http://127.0.0.1:8013/docs 에서 확인한다.
+예를 들어 답글 요청은 routes.participate에서 시작한다. ArchiveService가 원글을 읽고 Message.create가 분류를 정한다. 로그인 세션에 연결된 수강생만 글을 남길 수 있다. API 문서는 http://127.0.0.1:8013/docs 에서 확인한다.
 
 ### 환경 설정과 인증
 
@@ -60,3 +60,11 @@ npm run dev -- --hostname 127.0.0.1 --port 3013 --webpack
 - frontend에서 npm run lint, npm run format:check, npm run build를 실행한다.
 - backend에서 가상환경을 활성화하고 ruff check main.py src tests 및 ruff format --check main.py src tests를 실행한다.
 - python -m unittest -v는 SQLite로 독립적인 테스트를 실행한다. TEST_POSTGRES_URL을 설정하면 PostgreSQL에 테스트 데이터를 기록하므로 반드시 폐기 가능한 테스트 전용 DB를 지정한다. CI에서는 임시 PostgreSQL 서비스를 사용한다.
+
+### Google 로그인
+
+1. [Google 인증 설정](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)에 따라 웹 애플리케이션용 클라이언트를 생성한다. 승인된 JavaScript 원본에 로컬 프론트엔드 주소 http://localhost:3013 과 배포 시 사용할 HTTPS 원본을 등록한다.
+2. backend/.env의 GOOGLE_CLIENT_ID에 클라이언트 ID를 입력하고 백엔드를 재시작한다. 클라이언트 시크릿은 사용하지 않는다. 개발 시 Python 3.11 이상을 권장한다.
+3. http://localhost:3013/login 에서 확인한다. 설정 전에는 열람만 가능하다.
+
+Google ID 토큰은 서버에서 검증하며 계정 식별자와 직접 입력한 트랙명 및 이름을 저장한다. 이메일, 프로필 사진, Google 토큰은 저장하지 않는다. 등록 전 세션은 10분, 완료 후에는 30일간 유효하다. 관리자는 /admin에서 수강생 목록을 볼 수 있다. 과거 비회원 글은 그대로 보존하고 신규 계정에 자동 귀속하지 않는다.

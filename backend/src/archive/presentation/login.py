@@ -1,0 +1,113 @@
+from secrets import token_urlsafe
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from google.auth.exceptions import GoogleAuthError
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..application.identity import IdentityService
+from ..infrastructure.identity import google_subject
+from .auth import admin
+
+router = APIRouter(tags=["students"])
+SESSION = "ax_session"
+NONCE = "ax_challenge"
+
+
+class GoogleLogin(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
+class Profile(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=24)
+    track: str = Field(min_length=1, max_length=80)
+
+
+async def identity(request: Request):
+    async with request.app.state.sessions() as db:
+        yield IdentityService(db)
+
+
+async def current_visitor(request: Request, svc: IdentityService = Depends(identity)):
+    async with svc.db.begin():
+        return await svc.visitor(request.cookies.get(SESSION, ""))
+
+
+def set_cookie(request, response, key, value, ttl):
+    response.headers["Cache-Control"] = "no-store"
+    response.set_cookie(
+        key,
+        value,
+        httponly=True,
+        samesite="lax",
+        max_age=ttl,
+        secure=request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https",
+    )
+
+
+@router.get("/auth/config")
+async def config(request: Request, response: Response):
+    client_id = request.app.state.settings.google_client_id
+    nonce = token_urlsafe(32)
+    if client_id:
+        set_cookie(request, response, NONCE, nonce, 600)
+    response.headers["Cache-Control"] = "no-store"
+    return {"clientId": client_id, "nonce": nonce}
+
+
+@router.post("/auth/google")
+async def login(
+    data: GoogleLogin,
+    request: Request,
+    response: Response,
+    svc: IdentityService = Depends(identity),
+):
+    client_id = request.app.state.settings.google_client_id
+    nonce = request.cookies.get(NONCE)
+    if not client_id:
+        raise HTTPException(503, "Google 로그인 설정이 필요해요.")
+    if not nonce:
+        raise HTTPException(401, "로그인을 다시 시작해 주세요.")
+    try:
+        subject = await run_in_threadpool(
+            google_subject, data.credential, client_id, nonce
+        )
+    except (ValueError, GoogleAuthError) as exc:
+        raise HTTPException(401, "Google 인증을 확인하지 못했어요.") from exc
+    value, ttl, ready = await svc.login(subject, request.cookies.get(SESSION, ""))
+    response.delete_cookie(NONCE)
+    set_cookie(request, response, SESSION, value, ttl)
+    return {"ready": ready}
+
+
+@router.post("/auth/profile")
+async def complete(
+    data: Profile,
+    request: Request,
+    response: Response,
+    svc: IdentityService = Depends(identity),
+):
+    value, ttl, _ = await svc.complete(
+        request.cookies.get(SESSION, ""), data.name, data.track
+    )
+    set_cookie(request, response, SESSION, value, ttl)
+    return {"ready": True}
+
+
+@router.post("/auth/logout")
+async def logout(
+    request: Request, response: Response, svc: IdentityService = Depends(identity)
+):
+    await svc.logout(request.cookies.get(SESSION, ""))
+    response.delete_cookie(SESSION)
+    return True
+
+
+@router.get(
+    "/manage/students", dependencies=[Depends(admin)], response_model=list[Profile]
+)
+async def students(response: Response, svc: IdentityService = Depends(identity)):
+    response.headers["Cache-Control"] = "no-store"
+    return await svc.repo.students()

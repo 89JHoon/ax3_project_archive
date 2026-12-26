@@ -8,11 +8,17 @@ from fastapi.testclient import TestClient
 from main import create_app
 from src.config import Settings
 
+from .support import enroll
+
 
 @unittest.skipUnless(os.environ.get("TEST_POSTGRES_URL"), "needs temporary PostgreSQL")
 class PostgresTest(unittest.TestCase):
     def test_project_lifecycle(self):
-        config = Settings(os.environ["TEST_POSTGRES_URL"], admin_key="temporary")
+        config = Settings(
+            os.environ["TEST_POSTGRES_URL"],
+            admin_key="temporary",
+            google_client_id="test-client",
+        )
         with TestClient(create_app(config)) as client:
             token = client.post(
                 "/admin/token", headers={"Authorization": "Bearer temporary"}
@@ -31,6 +37,7 @@ class PostgresTest(unittest.TestCase):
             result.raise_for_status()
             pid = result.json()
             url = f"/participate/{pid}"
+            enroll(client, "테스터")
             client.post(url, json={"name": "테스터", "like": True}).raise_for_status()
             client.post(
                 url, json={"body": "응원합니다", "category": "cheer"}

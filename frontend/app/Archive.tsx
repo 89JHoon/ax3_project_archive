@@ -1,4 +1,5 @@
 'use client'
+import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
 import { shuffleBanner, reconcileBanner } from './banner'
@@ -100,15 +101,15 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     document.body.style.overflow = id || pending ? 'hidden' : ''
     return () => window.removeEventListener('keydown', key)
   }, [id, pending])
-  async function act(pid: number, like: boolean, visitor = '') {
-    if (!name && !visitor) return ask({ pid, like })
+  async function act(pid: number, like: boolean) {
+    if (!name) return ask({ pid, like })
     lock(true)
     warn('')
     try {
       const r = await fetch('/api/participate/' + pid, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: visitor, like, ...(like ? {} : { body, parent, category }) }),
+        body: JSON.stringify({ like, ...(like ? {} : { body, parent, category }) }),
       })
       if (r.status === 401) {
         identify('')
@@ -180,7 +181,25 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <Search />
           </label>
         )}
-        <button onClick={() => open(-1)}>소개</button>
+        <button className="about" onClick={() => open(-1)}>
+          소개
+        </button>
+        {name ? (
+          <button
+            className="account"
+            onClick={async () => {
+              const result = await fetch('/api/auth/logout', { method: 'POST' })
+              if (result.ok) window.location.reload()
+              else warn('로그아웃에 실패했어요.')
+            }}
+          >
+            <span>{name}</span> 로그아웃
+          </button>
+        ) : (
+          <Link className="account" href="/login">
+            로그인
+          </Link>
+        )}
       </header>
       {!projectId ? (
         <>
@@ -365,30 +384,13 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               <X />
             </button>
             {pending ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const v = String(new FormData(e.currentTarget).get('visitor')).trim()
-                  if (v) act(pending.pid, pending.like, v)
+              <Login
+                done={async () => {
+                  ask(null)
+                  await load()
+                  warn('로그인했어요. 참여하려면 다시 눌러 주세요.')
                 }}
-              >
-                <h2>처음 참여하시나요?</h2>
-                <p>
-                  이름을 이 브라우저에 30일간 기억해요. 좋아요를 누른 이름은 관리자만 보고, 응원,
-                  질문, 제안과 댓글에는 이름이 공개돼요.
-                </p>
-                <input
-                  autoFocus
-                  name="visitor"
-                  placeholder="이름"
-                  required
-                  maxLength={24}
-                  pattern=".*\S.*"
-                />
-                <button disabled={busy} className="solid">
-                  {pending.like ? '좋아요 남기기' : '등록하기'}
-                </button>
-              </form>
+              />
             ) : (
               <>
                 <h2>AX³ Project Archive</h2>

@@ -37,6 +37,7 @@ export default function Admin() {
     [items, set] = useState<RecordItem[] | null>(null),
     [message, notify] = useState(''),
     [id, edit] = useState(0)
+  const [students, setStudents] = useState<{ name: string; track: string }[]>([])
   const [token, authorize] = useState('')
   const p = items?.find((i) => i.project.id === id)?.project
   async function request(data?: FormData) {
@@ -74,6 +75,10 @@ export default function Admin() {
       const r = await fetch('/api/manage', { headers, cache: 'no-store' })
       checkAuth(r)
       if (!r.ok) throw Error('서버의 ADMIN_KEY 설정과 관리 키를 확인해 주세요.')
+      const list = await fetch('/api/manage/students', { headers, cache: 'no-store' })
+      checkAuth(list)
+      if (!list.ok) throw Error('수강생 정보를 불러오지 못했어요.')
+      setStudents(await list.json())
       set(await r.json())
       change('')
       authorize(access)
@@ -106,6 +111,14 @@ export default function Admin() {
           </form>
         ) : (
           <>
+            <details className="mb-6">
+              <summary>등록 수강생 {students.length}명</summary>
+              {students.map((student, i) => (
+                <p key={i}>
+                  {student.track} · {student.name}
+                </p>
+              ))}
+            </details>
             {items.map(({ project: q, names }) => (
               <div key={q.id} className="thread">
                 <button onClick={() => edit(q.id)}>

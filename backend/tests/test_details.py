@@ -1,4 +1,4 @@
-from .support import ArchiveCase
+from .support import ArchiveCase, enroll
 
 
 class DetailsTest(ArchiveCase):
@@ -54,6 +54,8 @@ class DetailsTest(ArchiveCase):
             (a, "", "다른 질문의 댓글", 2),
             (b, "", "두 번째 답글", 3),
         ]:
+            if name:
+                enroll(client, name)
             client.post(
                 "/participate/1",
                 json={
