@@ -6,7 +6,7 @@ type Comment={id:number,name:string,body:string,parent:number|null}
 type Item={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string},likes:number,liked:boolean,comments:Comment[]}
 function Cover({item}:{item:Item}){
  const {cover,title}=item.project
- return <div className="cover" role="img" aria-label={title} style={cover.length===1?{backgroundPosition:[ '2.2%','50.3%','98%'][+cover]+' 63.95%'}:{backgroundImage:'url("'+cover+'")',backgroundSize:'cover',backgroundPosition:'center'}}/>
+ return <div className="cover" role="img" aria-label={title} style={cover.length===1?{backgroundPosition:[ '2.2%','51.3%','97.4%'][+cover]+' 63.85%'}:{backgroundImage:'url("'+cover+'")',backgroundSize:'cover',backgroundPosition:'center'}}/>
 }
 const questions=(i:Item)=>i.comments.filter(c=>!c.parent)
 export default function Home(){
