@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
 from .models import (
+    Collaborator,
     Comment,
     CoverImage,
     Like,
@@ -49,7 +50,10 @@ class ArchiveRepository:
             .order_by(Project.id.desc())
         )
         if owner is not None:
-            query = query.where(Project.owner == owner)
+            shared = select(Collaborator.project).where(Collaborator.visitor == owner)
+            query = query.where(
+                (Project.owner == owner) | ((Project.id.in_(shared)) & ~Project.deleted)
+            )
         if public:
             query = query.where(Project.published)
         result = {}
@@ -65,6 +69,7 @@ class ArchiveRepository:
                 "cover": p.cover,
                 "published": p.published,
                 "deleted": p.deleted,
+                "shared": owner is not None and p.owner != owner,
                 "details": details,
             }
         return result
@@ -180,7 +185,11 @@ class ArchiveRepository:
         if (
             project is None
             or project.deleted
-            or (access[0] == "own" and project.owner != access[1])
+            or (
+                access[0] == "own"
+                and project.owner != access[1]
+                and not await self.db.get(Collaborator, (pid, access[1]))
+            )
         ):
             return None
         image = fields.pop("image", None)

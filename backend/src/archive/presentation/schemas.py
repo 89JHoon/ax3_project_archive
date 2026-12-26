@@ -135,6 +135,7 @@ class ArchiveView(BaseModel):
 
 
 class ManagedProject(ProjectView):
+    shared: bool
     deleted: bool
 
 

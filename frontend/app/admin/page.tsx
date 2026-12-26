@@ -1,5 +1,6 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
+import TeamAccess from './TeamAccess'
 import Moderation from './Moderation'
 import CoverField from './CoverField'
 import TopicManager from './TopicManager'
@@ -35,6 +36,7 @@ type RecordItem = {
     description: string
     cover: string
     link: string | null
+    shared: boolean
     deleted: boolean
     published: boolean
     details: Details | null
@@ -572,6 +574,11 @@ export default function Admin() {
                           )}
                         </p>
                         <strong>{q.title}</strong>
+                        {q.shared ? (
+                          <p>공동 관리</p>
+                        ) : (
+                          !trash && <TeamAccess pid={q.id} headers={managementHeaders(token)} />
+                        )}
                         {names.length > 0 && (
                           <details>
                             <summary>좋아요 {names.length}명</summary>
@@ -590,10 +597,12 @@ export default function Admin() {
                             <Pencil />
                             수정
                           </button>
-                          <button className="danger" onClick={() => request(undefined, q)}>
-                            <Trash2 />
-                            삭제
-                          </button>
+                          {!q.shared && (
+                            <button className="danger" onClick={() => request(undefined, q)}>
+                              <Trash2 />
+                              삭제
+                            </button>
+                          )}
                         </>
                       )}
                     </article>

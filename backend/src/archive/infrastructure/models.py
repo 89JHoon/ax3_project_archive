@@ -86,3 +86,9 @@ class CoverImage(Base):
     __tablename__ = "cover_images"
     project = Column(ForeignKey("projects.id"), primary_key=True)
     data = Column(LargeBinary, nullable=False)
+
+
+class Collaborator(Base):
+    __tablename__ = "collaborators"
+    project = Column(ForeignKey("projects.id"), primary_key=True)
+    visitor = Column(ForeignKey("visitors.token"), primary_key=True)

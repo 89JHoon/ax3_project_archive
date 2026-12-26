@@ -17,9 +17,11 @@ from .schemas import (
     TopicInput,
     TopicView,
 )
+from .team import router as team_router
 
 router = APIRouter()
 router.include_router(login_router)
+router.include_router(team_router)
 router.post("/admin/token", tags=["admin"])(issue_token)
 
 
