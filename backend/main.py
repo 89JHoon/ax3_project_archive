@@ -33,7 +33,6 @@ class Details(BaseModel):
     members: List[str] = Field(default_factory=list, max_length=50)
     stack: List[str] = Field(default_factory=list, max_length=50)
     features: List[str] = Field(default_factory=list, max_length=30)
-    screenshots: List[HttpUrl] = Field(default_factory=list, max_length=20)
     github: Optional[HttpUrl] = None
 
     notion: Optional[HttpUrl] = None
@@ -62,7 +61,7 @@ class Details(BaseModel):
 def project_data(db, project):
     details = db.get(ProjectDetails, project.id)
     return {**{c.name: getattr(project, c.name) for c in Project.__table__.columns},
-            "details": details.data if details else None}
+            "details": {k: v for k, v in details.data.items() if k in Details.model_fields} if details else None}
 
 
 class Visitor(Base):
@@ -175,6 +174,8 @@ def save(entry:Entry,pid:int=0,db=Depends(session)):
     db.add(p)
     db.flush()
     if entry.details is not None:
-        db.merge(ProjectDetails(project_id=p.id, data=entry.details.model_dump(mode="json")))
+        previous = db.get(ProjectDetails, p.id)
+        data = {**(previous.data if previous else {}), **entry.details.model_dump(mode="json")}
+        db.merge(ProjectDetails(project_id=p.id, data=data))
     db.commit()
     return p.id

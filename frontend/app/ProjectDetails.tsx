@@ -1,12 +1,10 @@
 'use client'
-import {useRef,useState, type ReactNode} from 'react'
-import {ArrowUpRight, Expand, X} from 'lucide-react'
+import {ArrowUpRight} from 'lucide-react'
 
 export type Details = {
   members:string[]
   stack:string[]
   features:string[]
-  screenshots:string[]
   github:string|null
   notion?:string|null
 }
@@ -17,22 +15,15 @@ const examples: Record<string,string[]> = {
   Sillage:['향수 카탈로그 탐색','향수별 노트 비교','취향에 맞는 향수 찾기']
 }
 
-export default function ProjectDetails({project,children}:{
+export default function ProjectDetails({project}:{
   project:{title:string,link:string|null,details?:Details|null}
-  children:ReactNode
 }){
-  const dialog=useRef<HTMLDialogElement>(null)
-  const [selected,select]=useState(0)
   const sample=!project.link && !project.details
   const data=project.details ?? {
     members: sample ? ['팀원 A | 서비스 기획 · 디자인','팀원 B | 프론트엔드','팀원 C | 백엔드'] : [],
     stack: sample ? ['Next.js','TypeScript','Tailwind CSS','PostgreSQL'] : [],
     features: sample ? examples[project.title]??[] : [],
-    screenshots:[], github:null
-  }
-  function preview(index:number){
-    select(index)
-    dialog.current?.showModal()
+    github:null
   }
   return <div className="portfolio">
     {sample&&<p className="sample-note">예시 프로젝트로, 팀 구성과 기술 스택 및 기능은 가상 정보예요.</p>}
@@ -59,16 +50,5 @@ export default function ProjectDetails({project,children}:{
         {data.notion?<a className="repo" target="_blank" rel="noopener noreferrer" href={data.notion}>팀 노션 보기 <ArrowUpRight/></a>:<p className="repo">팀 노션 링크 미등록</p>}
       </section>
     </div>
-    <section>
-      <h2>스크린샷</h2>
-      {data.screenshots.length?<div className="shots">{data.screenshots.map((src,i)=>
-        <button key={i} onClick={()=>preview(i)}><img loading="lazy" referrerPolicy="no-referrer" src={src} alt={project.title+' 화면 '+(i+1)}/><Expand/></button>)}</div>
-        :sample?<><p>실제 화면 대신 예시 대표 이미지를 표시해요.</p><div className="shots"><button onClick={()=>preview(0)} aria-label="대표 이미지 확대">{children}<Expand/></button></div></>
-        :<p>등록된 스크린샷이 없어요.</p>}
-      <dialog ref={dialog} aria-label="스크린샷 확대" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
-        <button className="exit" aria-label="닫기" onClick={()=>dialog.current?.close()}><X/></button>
-        {data.screenshots.length?<img src={data.screenshots[selected]} referrerPolicy="no-referrer" alt={project.title+' 화면 '+(selected+1)}/>:children}
-      </dialog>
-    </section>
   </div>
 }

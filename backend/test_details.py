@@ -22,7 +22,6 @@ class DetailsTest(unittest.TestCase):
             self.addCleanup(main.app.dependency_overrides.pop, main.session)
             headers = {"Authorization": "Bearer test-key"}
             details = dict(members=["A | 디자인"], stack=["Next.js"], features=["검색"],
-                           screenshots=["https://example.org/1.png","https://example.org/2.png"],
                            github="https://github.com/example/example",
                            notion="https://team.notion.site/project")
             entry = dict(title="Test", stage=1, team=2, description="demo", details=details,
@@ -30,12 +29,14 @@ class DetailsTest(unittest.TestCase):
             result = client.post("/manage", json=entry, headers=headers)
             result.raise_for_status()
             url = f"/manage?pid={result.json()}"
-            self.assertEqual(client.get("/archive").json()["items"][0]["project"]["details"], details)
+            project = client.get("/archive").json()["items"][0]["project"]
+            self.assertEqual(project["cover"], entry["cover"])
+            self.assertEqual(project["details"], details)
             details["notion"] = "https://app.notion.com/p/demo"
             client.post(url, json=entry, headers=headers).raise_for_status()
             self.assertEqual(client.get("/manage", headers=headers).json()[0]["project"]["details"], details)
             for field, value in [("notion","https://notion.so.example.org/a"),
-                                 ("github","https://example.org/a/b"),("screenshots",["javascript:bad"])]:
+                                 ("github","https://example.org/a/b")]:
                 invalid = dict(entry, details={**details,field:value})
                 self.assertEqual(client.post(url,json=invalid,headers=headers).status_code,422)
             engine.dispose()

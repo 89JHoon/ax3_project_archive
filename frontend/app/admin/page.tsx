@@ -3,7 +3,7 @@ import {useState} from 'react'
 import type {Details} from '../ProjectDetails'
 function readDetails(data:FormData){
  const lines=(key:string)=>String(data.get(key)??'').split('\n').map(s=>s.trim()).filter(Boolean)
- const details={notion:String(data.get('notion')??'').trim()||null,members:lines('members'),features:lines('features'),stack:lines('stack'),screenshots:lines('screenshots'),github:String(data.get('github')??'').trim()||null}
+ const details={notion:String(data.get('notion')??'').trim()||null,members:lines('members'),features:lines('features'),stack:lines('stack'),github:String(data.get('github')??'').trim()||null}
  for(const key of Object.keys(details))data.delete(key)
  return details
 }
@@ -43,7 +43,6 @@ export default function Admin(){
  <label>팀원 소개<textarea name="members" placeholder="이름 | 역할 | 담당 기능" defaultValue={p?.details?.members.join('\n')}/></label>
  <label>기술 스택<textarea name="stack" defaultValue={p?.details?.stack.join('\n')}/></label>
  <label>주요 기능<textarea name="features" defaultValue={p?.details?.features.join('\n')}/></label>
- <label>스크린샷 이미지 주소 (최대 20개)<textarea name="screenshots" placeholder="https://..." defaultValue={p?.details?.screenshots.join('\n')}/></label>
  <label>GitHub 저장소<input name="github" type="url" placeholder="https://github.com/owner/repository" defaultValue={p?.details?.github??''}/></label>
  <label>팀 노션 페이지<input name="notion" type="url" placeholder="https://www.notion.so/..." defaultValue={p?.details?.notion??''}/></label>
  <p>방문자에게 공개해도 되는 링크만 입력하세요. 페이지 열람 권한은 노션에서 관리해요.</p>

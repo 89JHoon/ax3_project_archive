@@ -108,7 +108,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
  }}>{notice||'작품 링크 복사'}</button>
  </div>
  </section>
- <ProjectDetails project={current.project}><Cover item={current}/></ProjectDetails>
+ <ProjectDetails project={current.project}/>
  <section id="questions" className="discussion">
   <h3>질문과 답변 · {questions(current).length}</h3>
  {questions(current).map(c=><div className="thread" key={c.id}><b>{c.name}</b><p>{c.body}</p><button onClick={()=>{reply(c.id);document.getElementById("question-input")?.focus()}}>답변하기</button>
