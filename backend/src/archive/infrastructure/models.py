@@ -1,0 +1,45 @@
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String
+from sqlalchemy.orm import declarative_base
+
+Base = declarative_base()
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    id = Column(Integer, primary_key=True)
+    title = Column(String)
+    stage = Column(Integer)
+    team = Column(Integer)
+    description = Column(String)
+    link = Column(String)
+    cover = Column(String)
+    published = Column(Boolean, default=True)
+
+
+class ProjectDetails(Base):
+    __tablename__ = "project_details"
+    project_id = Column(ForeignKey("projects.id"), primary_key=True)
+    data = Column(JSON, nullable=False)
+
+
+class Visitor(Base):
+    __tablename__ = "visitors"
+    token = Column(String, primary_key=True)
+    name = Column(String)
+
+
+class Like(Base):
+    __tablename__ = "likes"
+    project = Column(ForeignKey("projects.id"), primary_key=True)
+    visitor = Column(ForeignKey("visitors.token"), primary_key=True)
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+    id = Column(Integer, primary_key=True)
+    project = Column(ForeignKey("projects.id"))
+    visitor = Column(ForeignKey("visitors.token"))
+    body = Column(String)
+    parent = Column(ForeignKey("comments.id"))
+
+    category = Column(String(12), nullable=False, server_default="question")

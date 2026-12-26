@@ -1,0 +1,109 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..domain.rules import Message, Parent
+from .models import Comment, Like, Project, ProjectDetails, Visitor
+
+
+class ArchiveRepository:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def visitor_name(self, token):
+        if not token:
+            return None
+        return await self.db.scalar(select(Visitor.name).where(Visitor.token == token))
+
+    async def projects(self, public=True):
+        query = (
+            select(Project, ProjectDetails.data)
+            .outerjoin(ProjectDetails)
+            .order_by(Project.id.desc())
+        )
+        if public:
+            query = query.where(Project.published)
+        result = {}
+        for p, details in await self.db.execute(query):
+            result[p.id] = {
+                "id": p.id,
+                "title": p.title,
+                "stage": p.stage,
+                "team": p.team,
+                "description": p.description,
+                "link": p.link,
+                "cover": p.cover,
+                "published": p.published,
+                "details": details,
+            }
+        return result
+
+    async def public_likes(self, token):
+        return await self.db.execute(
+            select(Like.project, Like.visitor == token)
+            .join(Project)
+            .where(Project.published)
+        )
+
+    async def comments(self):
+        query = (
+            select(
+                Comment.project,
+                Comment.id,
+                Comment.body,
+                Comment.parent,
+                Comment.category,
+                Visitor.name,
+            )
+            .select_from(Comment)
+            .join(Visitor, Visitor.token == Comment.visitor)
+            .join(Project, Project.id == Comment.project)
+            .where(Project.published)
+            .order_by(Comment.id)
+        )
+        return (await self.db.execute(query)).mappings()
+
+    async def liker_names(self):
+        return await self.db.execute(select(Like.project, Visitor.name).join(Visitor))
+
+    async def published(self, pid):
+        return await self.db.scalar(select(Project.published).where(Project.id == pid))
+
+    async def register(self, token, name):
+        self.db.add(Visitor(token=token, name=name))
+        await self.db.flush()
+
+    async def toggle_like(self, pid, token):
+        old = await self.db.get(Like, (pid, token))
+        if old:
+            await self.db.delete(old)
+        else:
+            self.db.add(Like(project=pid, visitor=token))
+
+    async def parent(self, cid):
+        row = await self.db.get(Comment, cid)
+        return Parent(row.project, row.category) if row else None
+
+    def add_message(self, pid, token, message: Message):
+        self.db.add(
+            Comment(
+                project=pid,
+                visitor=token,
+                body=message.body,
+                category=message.category,
+                parent=message.parent,
+            )
+        )
+
+    async def save(self, pid, fields, details):
+        project = await self.db.get(Project, pid) if pid else Project()
+        if project is None:
+            return None
+        for k, v in fields.items():
+            setattr(project, k, v)
+        self.db.add(project)
+        await self.db.flush()
+        if details is not None:
+            previous = await self.db.get(ProjectDetails, project.id)
+            data = {**(previous.data if previous else {}), **details}
+            await self.db.merge(ProjectDetails(project_id=project.id, data=data))
+        return project.id

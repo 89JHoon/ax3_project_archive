@@ -1,0 +1,100 @@
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, HttpUrl, field_validator
+
+
+class Details(BaseModel):
+    members: list[str] = Field(default_factory=list, max_length=50)
+    stack: list[str] = Field(default_factory=list, max_length=50)
+    features: list[str] = Field(default_factory=list, max_length=30)
+    github: Optional[HttpUrl] = None
+
+    notion: Optional[HttpUrl] = None
+
+    @field_validator("notion")
+    @classmethod
+    def notion_page(cls, value):
+        if value:
+            host = value.host or ""
+            if (
+                value.scheme != "https"
+                or value.username
+                or value.password
+                or not any(
+                    host == domain or host.endswith("." + domain)
+                    for domain in ("notion.so", "notion.site", "notion.com")
+                )
+            ):
+                raise ValueError("Notion 페이지의 HTTPS 주소를 입력하세요.")
+        return value
+
+    @field_validator("github")
+    @classmethod
+    def github_repository(cls, value):
+        if value and (
+            value.scheme != "https"
+            or value.host != "github.com"
+            or value.username
+            or value.password
+            or value.query
+            or value.fragment
+            or len(value.path.strip("/").split("/")) != 2
+        ):
+            raise ValueError("GitHub 저장소의 HTTPS 주소를 입력하세요.")
+        return value
+
+
+class Action(BaseModel):
+    name: str = Field("", max_length=24)
+    body: str = Field("", max_length=800)
+    category: Literal["question", "cheer", "suggestion"] = "question"
+    parent: int = 0
+    like: bool = False
+
+
+class Entry(BaseModel):
+    title: str = Field(min_length=1, max_length=80)
+    stage: int = Field(ge=1, le=5)
+    team: int = Field(ge=1)
+    description: str
+    link: HttpUrl
+    cover: HttpUrl
+    published: bool = True
+    details: Optional[Details] = None
+
+
+class ProjectView(BaseModel):
+    id: int
+    title: str
+    stage: int
+    team: int
+    description: str
+    link: Optional[str]
+    cover: str
+    published: bool
+    details: Optional[Details]
+
+
+class CommentView(BaseModel):
+    id: int
+    name: str
+    body: str
+    parent: Optional[int]
+    category: str
+
+
+class ItemView(BaseModel):
+    project: ProjectView
+    likes: int
+    liked: bool
+    comments: list[CommentView]
+
+
+class ArchiveView(BaseModel):
+    name: str
+    items: list[ItemView]
+
+
+class AdminView(BaseModel):
+    project: ProjectView
+    names: list[str]
