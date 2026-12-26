@@ -1,0 +1,58 @@
+"""Opt-in integration test. Only run with a disposable PostgreSQL database."""
+
+import os
+import unittest
+
+from fastapi.testclient import TestClient
+
+from main import create_app
+from src.config import Settings
+
+from .support import enroll
+
+
+@unittest.skipUnless(os.environ.get("TEST_POSTGRES_URL"), "needs temporary PostgreSQL")
+class PostgresTest(unittest.TestCase):
+    def test_project_lifecycle(self):
+        config = Settings(
+            os.environ["TEST_POSTGRES_URL"],
+            admin_key="temporary",
+            google_client_id="test-client",
+        )
+        with TestClient(create_app(config)) as client:
+            token = client.post(
+                "/admin/token", headers={"Authorization": "Bearer temporary"}
+            ).json()["access_token"]
+            auth = {"Authorization": "Bearer " + token}
+            entry = {
+                "title": "공개 테스트",
+                "stage": 3,
+                "team": 1,
+                "description": "테스트",
+                "link": "https://example.org",
+                "cover": "https://example.org/a.jpg",
+                "details": {"stack": ["FastAPI"]},
+            }
+            result = client.post("/manage", headers=auth, json=entry)
+            result.raise_for_status()
+            pid = result.json()
+            url = f"/participate/{pid}"
+            enroll(client, "테스터")
+            client.post(url, json={"name": "테스터", "like": True}).raise_for_status()
+            client.post(
+                url, json={"body": "응원합니다", "category": "cheer"}
+            ).raise_for_status()
+            item = next(
+                i
+                for i in client.get("/archive").json()["items"]
+                if i["project"]["id"] == pid
+            )
+            self.assertTrue(item["liked"])
+            self.assertEqual(item["comments"][0]["category"], "cheer")
+            self.assertEqual(item["project"]["details"]["stack"], ["FastAPI"])
+            client.post(
+                f"/manage?pid={pid}", headers=auth, json={**entry, "published": False}
+            ).raise_for_status()
+            self.assertEqual(client.post(url, json={"like": True}).status_code, 404)
+            client.delete(f"/manage/{pid}", headers=auth).raise_for_status()
+            client.post(f"/manage/{pid}/restore", headers=auth).raise_for_status()

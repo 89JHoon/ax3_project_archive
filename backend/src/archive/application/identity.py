@@ -1,0 +1,122 @@
+from hashlib import sha256
+from secrets import token_urlsafe
+from time import time
+
+from sqlalchemy.exc import IntegrityError
+
+from ..domain.rules import UnknownVisitor
+from ..infrastructure.identity import IdentityRepository
+
+
+def digest(value):
+    return sha256(value.encode()).hexdigest()
+
+
+class InvalidOption(Exception):
+    pass
+
+
+class DuplicateOption(Exception):
+    pass
+
+
+class IdentityService:
+    def __init__(self, db):
+        self.db = db
+        self.repo = IdentityRepository(db)
+
+    async def login(self, subject, old):
+        async with self.db.begin():
+            profile = await self.repo.profile(subject)
+            ready = bool(profile and profile.role)
+            ttl = 30 * 86400 if ready else 600
+            value = token_urlsafe(32)
+            now = int(time())
+            await self.repo.replace(digest(old), digest(value), subject, now, now + ttl)
+            return value, ttl, ready
+
+    async def visitor(self, cookie):
+        if not cookie:
+            return ""
+        subject = await self.repo.subject(digest(cookie), int(time()))
+        profile = await self.repo.profile(subject)
+        return profile.visitor if profile and profile.role else ""
+
+    async def form(self, cookie):
+        subject = (
+            await self.repo.subject(digest(cookie), int(time())) if cookie else None
+        )
+        profile = await self.repo.profile(subject)
+        return {
+            "options": await self.repo.options(),
+            "memberCode": digest(profile.visitor)[:10] if profile else None,
+            "authenticated": bool(subject),
+            "profile": {
+                "name": await self.repo.name(profile.visitor),
+                "track": profile.track,
+                "role": profile.role,
+            }
+            if profile
+            else None,
+        }
+
+    async def members(self):
+        for row in await self.repo.students():
+            data = dict(row)
+            data["id"] = digest(data.pop("visitor"))
+            yield data
+
+    async def grant(self, member_id, permission):
+        async with self.db.begin():
+            for row in await self.repo.students():
+                if digest(row.visitor) == member_id:
+                    await self.repo.grant(row.visitor, permission)
+                    return True
+            return False
+
+    async def remove_option(self, kind, label):
+        async with self.db.begin():
+            if not await self.repo.remove_option(kind, label):
+                raise InvalidOption
+        return await self.repo.options()
+
+    async def add_option(self, kind, label):
+        try:
+            async with self.db.begin():
+                self.repo.add_option(kind, label)
+        except IntegrityError as exc:
+            raise DuplicateOption from exc
+        return await self.repo.options()
+
+    async def complete(self, cookie, name, track, role):
+        try:
+            async with self.db.begin():
+                subject = await self.repo.subject(digest(cookie), int(time()))
+                if not subject:
+                    raise UnknownVisitor
+                profile = await self.repo.profile(subject)
+                options = await self.repo.options()
+                if (
+                    role not in options["role"]
+                    and not (profile and role == profile.role)
+                ) or (
+                    track not in options["track"]
+                    and not (profile and track == profile.track)
+                ):
+                    raise InvalidOption
+                if profile:
+                    profile.track = track
+                    profile.role = role
+                else:
+                    await self.repo.register(
+                        subject, token_urlsafe(32), name, track, role
+                    )
+        except IntegrityError:
+            if not await self.repo.profile(subject):
+                raise
+            await self.db.rollback()
+        return await self.login(subject, cookie)
+
+    async def logout(self, cookie):
+        async with self.db.begin():
+            await self.repo.revoke(digest(cookie))

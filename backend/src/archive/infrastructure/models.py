@@ -1,0 +1,82 @@
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String
+from sqlalchemy.orm import declarative_base
+
+Base = declarative_base()
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    id = Column(Integer, primary_key=True)
+    title = Column(String)
+    stage = Column(Integer)
+    team = Column(Integer)
+    team_name = Column(String(40))
+    description = Column(String)
+    link = Column(String)
+    cover = Column(String)
+    owner = Column(String)
+    deleted = Column(Boolean, nullable=False, server_default="0")
+    published = Column(Boolean, default=True)
+
+
+class ProjectDetails(Base):
+    __tablename__ = "project_details"
+    project_id = Column(ForeignKey("projects.id"), primary_key=True)
+    data = Column(JSON, nullable=False)
+
+
+class Visitor(Base):
+    __tablename__ = "visitors"
+    token = Column(String, primary_key=True)
+    name = Column(String)
+
+
+class Like(Base):
+    __tablename__ = "likes"
+    project = Column(ForeignKey("projects.id"), primary_key=True)
+    visitor = Column(ForeignKey("visitors.token"), primary_key=True)
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+    id = Column(Integer, primary_key=True)
+    project = Column(ForeignKey("projects.id"))
+    visitor = Column(ForeignKey("visitors.token"))
+    track = Column(String(80))
+    role = Column(String(80))
+    body = Column(String)
+    parent = Column(ForeignKey("comments.id"))
+
+    category = Column(String(12), nullable=False, server_default="question")
+
+
+class Student(Base):
+    __tablename__ = "students"
+    subject = Column(String, primary_key=True)
+    permission = Column(String(16), nullable=False, server_default="member")
+    visitor = Column(ForeignKey("visitors.token"), unique=True, nullable=False)
+    role = Column(String(80))
+    track = Column(String(80), nullable=False)
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    digest = Column(String, primary_key=True)
+    subject = Column(String, nullable=False)
+    expires = Column(Integer, nullable=False, index=True)
+
+
+class ProfileOption(Base):
+    __tablename__ = "profile_options"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(10), nullable=False)
+    label = Column(String(80), nullable=False)
+    unique_key = Column(String(256), nullable=False, unique=True)
+
+
+class Topic(Base):
+    __tablename__ = "project_topics"
+    id = Column(Integer, primary_key=True)
+    number = Column(Integer, unique=True)
+    title = Column(String(60), unique=True, nullable=False)
+    description = Column(String(300), nullable=False)
