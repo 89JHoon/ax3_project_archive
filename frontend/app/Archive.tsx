@@ -48,7 +48,6 @@ function Cover({ item }: { item: Item }) {
 const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const [topics, setTopics] = useState<Topic[]>([])
-  const selectedTopic = topics.find((t) => t.id === stage)
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
     [manage, setManage] = useState(false),
@@ -58,6 +57,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     [query, search] = useState(''),
     [stage, filter] = useState(0),
     [sort, order] = useState('최신순')
+  const selectedTopic = topics.find((t) => t.id === stage)
   const [id, open] = useState(0),
     [drafts, setDrafts] = useState<Record<number, string>>({}),
     [parent, reply] = useState(0),
