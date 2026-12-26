@@ -1,6 +1,7 @@
 'use client'
 import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
+import { shuffleBanner, reconcileBanner } from './banner'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, MessageCircle, Search, X } from 'lucide-react'
 
@@ -41,6 +42,7 @@ function Cover({ item }: { item: Item }) {
 }
 const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
+  const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
     [name, identify] = useState(''),
     [query, search] = useState(''),
@@ -59,10 +61,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   function write(value: string) {
     setDrafts((old) => ({ ...old, [draftKey]: value }))
   }
-  async function load(signal?: AbortSignal) {
+  async function load(signal?: AbortSignal, includeBanner = true) {
     const r = await fetch('/api/archive', { cache: 'no-store', signal })
     if (!r.ok) throw Error()
     const data = await r.json()
+    if (includeBanner) {
+      const shuffled = shuffleBanner(data.items.map((item: Item) => item.project.id))
+      setBanner((previous) => reconcileBanner(previous, shuffled))
+    }
     set(data.items)
     identify(data.name)
     loaded(true)
@@ -71,14 +77,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     const controller = new AbortController()
     async function start() {
       try {
-        await load(controller.signal)
+        await load(controller.signal, !projectId)
       } catch {
         if (!controller.signal.aborted) warn('작품을 불러오지 못했어요. 새로고침해 주세요.')
       }
     }
     void start()
     return () => controller.abort()
-  }, [])
+  }, [projectId])
   function close() {
     open(0)
     ask(null)
@@ -150,7 +156,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     )
   }
   const [slide, move] = useState(0)
-  const featured = items[slide % items.length]
+  const featured = items.find((item) => item.project.id === banner[slide % banner.length])
   const show = featured && !query && !stage
   return (
     <main>
