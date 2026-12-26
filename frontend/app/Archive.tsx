@@ -45,6 +45,7 @@ const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
+    [role, setRole] = useState(''),
     [track, setTrack] = useState(''),
     [name, identify] = useState(''),
     [query, search] = useState(''),
@@ -73,6 +74,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     }
     set(data.items)
     identify(data.name)
+    setRole(data.role || '')
     setTrack(data.track || '')
     loaded(true)
   }
@@ -357,6 +359,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             category={category}
             setCategory={setCategory}
             comments={current.comments}
+            role={role}
             name={name ? [track, name].filter(Boolean).join(' · ') : ''}
             busy={busy}
             parent={parent}

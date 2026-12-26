@@ -932,3 +932,34 @@ a.repo {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.role-note {
+  font-size: 13px;
+  color: #606879;
+  margin: 6px 0 16px;
+}
+.role-badge {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 6px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: #eef1f5;
+  color: #475569;
+}
+.role-badge[data-role='수강생'] {
+  background: #eaf2ff;
+  color: #2658a5;
+}
+.role-badge[data-role='튜터'] {
+  background: #f2ebff;
+  color: #7142ae;
+}
+.role-badge[data-role='매니저'] {
+  background: #def7ee;
+  color: #086650;
+}

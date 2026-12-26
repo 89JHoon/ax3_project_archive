@@ -20,10 +20,11 @@ def build_engine(url):
 
 def ensure_schema(connection):
     Base.metadata.create_all(connection)
-    if "track" not in {
-        col["name"] for col in inspect(connection).get_columns("comments")
-    }:
+    columns = {col["name"] for col in inspect(connection).get_columns("comments")}
+    if "track" not in columns:
         connection.execute(text("ALTER TABLE comments ADD COLUMN track VARCHAR(80)"))
+    if "role" not in columns:
+        connection.execute(text("ALTER TABLE comments ADD COLUMN role VARCHAR(80)"))
     if "role" not in {
         col["name"] for col in inspect(connection).get_columns("students")
     }:

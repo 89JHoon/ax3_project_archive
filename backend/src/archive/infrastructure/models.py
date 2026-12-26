@@ -40,6 +40,7 @@ class Comment(Base):
     project = Column(ForeignKey("projects.id"))
     visitor = Column(ForeignKey("visitors.token"))
     track = Column(String(80))
+    role = Column(String(80))
     body = Column(String)
     parent = Column(ForeignKey("comments.id"))
 

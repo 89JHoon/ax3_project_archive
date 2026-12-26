@@ -13,6 +13,7 @@ export type Category = 'question' | 'cheer' | 'suggestion'
 const labels = { all: '전체', cheer: '응원', question: '질문', suggestion: '제안' }
 export type Comment = {
   track: string | null
+  role: string | null
   category: Category
   id: number
   name: string
@@ -25,6 +26,7 @@ type Props = {
   setCategory: (value: Category) => void
   comments: Comment[]
   name: string
+  role: string
   busy: boolean
   parent: number
   reply: (id: number) => void
@@ -34,6 +36,14 @@ type Props = {
 }
 
 // The API returns parents before children. Keep deep conversations readable on mobile.
+function RoleBadge({ role }: { role: string | null }) {
+  return role ? (
+    <small className="role-badge" data-role={role}>
+      {role}
+    </small>
+  ) : null
+}
+
 function author(comment: Comment) {
   return [comment.track, comment.name].filter(Boolean).join(' · ')
 }
@@ -62,6 +72,7 @@ export default function Discussion({
   setCategory,
   comments,
   name,
+  role,
   busy,
   parent,
   reply,
@@ -142,7 +153,16 @@ export default function Discussion({
           }
         />
         <div className="send-row">
-          <span>{name ? name + ' (공개)' : '로그인 후 등록할 수 있어요.'}</span>
+          <span>
+            {name ? (
+              <>
+                {name}
+                <RoleBadge role={role} /> (공개)
+              </>
+            ) : (
+              '로그인 후 등록할 수 있어요.'
+            )}
+          </span>
           <button disabled={busy || !body.trim()}>
             <Send />
             {target ? '답글' : labels[category]} 등록
@@ -161,6 +181,7 @@ export default function Discussion({
           <strong>
             {c.track && <em className="track-label">{c.track} · </em>}
             {c.name}
+            <RoleBadge role={c.role} />
           </strong>
           {!original && <b className={c.category}>{labels[c.category]}</b>}
         </div>
@@ -192,6 +213,7 @@ export default function Discussion({
   return (
     <section id="questions" className="discussion">
       <h2>응원 · 질문 · 제안</h2>
+      <p className="role-note">이름 옆 배지는 작성자가 직접 선택한 구분이에요.</p>
       <div className="filters" role="group" aria-label="글 종류">
         {(['all', 'cheer', 'question', 'suggestion'] as const).map((key) => (
           <button

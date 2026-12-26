@@ -51,6 +51,7 @@ class ArchiveRepository:
                 Comment.id,
                 Comment.body,
                 Comment.track,
+                Comment.role,
                 Comment.parent,
                 Comment.category,
                 Visitor.name,
@@ -84,20 +85,22 @@ class ArchiveRepository:
         row = await self.db.get(Comment, cid)
         return Parent(row.project, row.category) if row else None
 
-    async def visitor_track(self, token):
+    async def visitor_labels(self, token):
         if not token:
-            return None
-        return await self.db.scalar(
-            select(Student.track).where(Student.visitor == token)
+            return None, None
+        result = await self.db.execute(
+            select(Student.track, Student.role).where(Student.visitor == token)
         )
+        return result.first() or (None, None)
 
-    def add_message(self, pid, token, message: Message, track):
+    def add_message(self, pid, token, message: Message, track, role):
         self.db.add(
             Comment(
                 project=pid,
                 visitor=token,
                 body=message.body,
                 track=track,
+                role=role,
                 category=message.category,
                 parent=message.parent,
             )

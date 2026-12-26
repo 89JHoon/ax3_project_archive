@@ -120,9 +120,7 @@ export default function Login({ done }: { done: () => void }) {
             void send('profile', Object.fromEntries(new FormData(e.currentTarget)))
           }}
         >
-          <p>
-            글과 댓글에 작성 당시의 트랙명과 이름이 공개돼요. 구분은 본인과 관리자만 볼 수 있어요.
-          </p>
+          <p>새 글과 댓글에는 작성 당시의 트랙명, 이름, 구분이 공개돼요.</p>
           <label>
             교육 트랙
             <select name="track" required defaultValue={saved?.track ?? ''}>

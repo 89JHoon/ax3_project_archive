@@ -19,7 +19,7 @@ class LoginTests(ArchiveCase):
         )
         c.post("/auth/profile", json=profile).raise_for_status()
         c.post(
-            "/participate/1", json={"body": "댓글", "name": "fake"}
+            "/participate/1", json={"body": "댓글", "name": "fake", "role": "매니저"}
         ).raise_for_status()
         self.assertEqual(c.get("/manage/students").status_code, 403)
         self.assertEqual(
@@ -31,7 +31,19 @@ class LoginTests(ArchiveCase):
             "comments"
         ][0]
         self.assertEqual((post["track"], post["name"]), ("AX Agentic AI 3기", "민수"))
-        self.assertNotIn("role", post)
+        self.assertIsNone(public["role"])
+        self.assertEqual(post["role"], "수강생")
+        c.post("/auth/profile", json={**profile, "role": "튜터"}).raise_for_status()
+        c.post(
+            "/participate/1", json={"parent": post["id"], "body": "답글"}
+        ).raise_for_status()
+        items = self.other().get("/archive").json()["items"]
+        comments = next(item for item in items if item["project"]["id"] == 1)[
+            "comments"
+        ]
+        self.assertEqual(
+            {m["body"]: m["role"] for m in comments}, {"댓글": "수강생", "답글": "튜터"}
+        )
         self.assertNotIn("fake", c.get("/archive").text)
         c.post("/auth/logout").raise_for_status()
         self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 401)
