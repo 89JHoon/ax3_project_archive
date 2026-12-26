@@ -158,3 +158,31 @@ h1{margin:12px 0 8px;font-size:36px}.discover{margin:22px 0 0;padding:10px 13px;
 .discussion .thread div {padding:15px;border-radius:10px;background:#f3f7fc}
 .solid {background:#101d33;color:white}
 @media(max-width:760px){.detail{grid-template-columns:100%}.discussion{margin:30px auto}.topbar{font-size:13px}}
+
+.portfolio {max-width:1060px;margin:34px auto 0;overflow-wrap:anywhere}
+.portfolio h2 {font-size:23px;letter-spacing:-.04em;margin-bottom:20px}
+.sample-note {font-size:13px;color:#576985}
+.profile-grid {display:grid;grid-template-columns:1.5fr 1fr;gap:7%;margin:28px 0 40px}
+.feature-row,.member,.repo,.tech,.shots {display:flex;align-items:center;gap:14px}
+.feature-row {border-bottom:1px solid #e2e7ee;padding:15px 0;line-height:1.6}
+.feature-row b {font:600 13px monospace;color:#4d6994}
+.portfolio h2:not(:first-child) {margin-top:35px}
+.tech,.shots {flex-wrap:wrap;gap:10px}
+.tech span {padding:7px 13px;background:#eaf1fc;color:#26456f;font-size:14px;border-radius:9px}
+.people {padding:26px;background:#f5f8fc;border-radius:18px;min-width:0}
+.member {margin-bottom:15px}
+.member span {border-radius:50%;background:#dbe9fc;color:#294875;display:grid;place-items:center;flex:0 0 42px;height:42px}
+.member p,.repo,.portfolio section>p {font-size:14px}
+.repo {justify-content:space-between;border-top:1px solid #d8e2ee;padding:12px 0 6px;margin-top:6px}
+a.repo {color:#254c82;font-weight:650}
+.shots {margin-top:15px}
+.shots button {position:relative;width:calc((100% - 20px)/3);border-radius:13px;overflow:hidden;background:#f2f5f9}
+.shots img {width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.shots svg,.exit {position:absolute;right:10px;top:10px;padding:8px;background:white;width:34px;height:34px;border-radius:50%}
+.portfolio dialog {margin:auto;width:min(94vw,1080px);border-radius:15px;background:#101d33}
+.portfolio dialog::backdrop {background:#081323cc}
+.portfolio dialog img {width:100%;object-fit:contain;max-height:88dvh}
+@media(max-width:760px){
+.profile-grid {grid-template-columns:100%;gap:26px}
+.shots button {width:100%}
+}

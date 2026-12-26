@@ -2,7 +2,9 @@ import os
 from secrets import token_urlsafe
 from fastapi import FastAPI, HTTPException, Request, Response, Depends
 from pydantic import BaseModel, Field, HttpUrl
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey, select
+from typing import Optional, List
+from pydantic import field_validator
+from sqlalchemy import JSON, create_engine, Column, Integer, String, Boolean, ForeignKey, select
 from sqlalchemy.orm import declarative_base, Session
 
 url = os.getenv("DATABASE_URL", "sqlite:///archive.db").replace("postgresql://","postgresql+psycopg://")
@@ -20,6 +22,48 @@ class Project(Base):
     link = Column(String)
     cover = Column(String)
     published = Column(Boolean, default=True)
+
+class ProjectDetails(Base):
+    __tablename__ = "project_details"
+    project_id = Column(ForeignKey("projects.id"), primary_key=True)
+    data = Column(JSON, nullable=False)
+
+
+class Details(BaseModel):
+    members: List[str] = Field(default_factory=list, max_length=50)
+    stack: List[str] = Field(default_factory=list, max_length=50)
+    features: List[str] = Field(default_factory=list, max_length=30)
+    screenshots: List[HttpUrl] = Field(default_factory=list, max_length=20)
+    github: Optional[HttpUrl] = None
+
+    notion: Optional[HttpUrl] = None
+
+    @field_validator("notion")
+    @classmethod
+    def notion_page(cls, value):
+        if value:
+            host = value.host or ""
+            if (value.scheme != "https" or value.username or value.password
+                    or not any(host == domain or host.endswith("." + domain)
+                               for domain in ("notion.so", "notion.site", "notion.com"))):
+                raise ValueError("Notion 페이지의 HTTPS 주소를 입력하세요.")
+        return value
+
+    @field_validator("github")
+    @classmethod
+    def github_repository(cls, value):
+        if value and (value.scheme != "https" or value.host != "github.com"
+                      or value.username or value.password or value.query or value.fragment
+                      or len(value.path.strip("/").split("/")) != 2):
+            raise ValueError("GitHub 저장소의 HTTPS 주소를 입력하세요.")
+        return value
+
+
+def project_data(db, project):
+    details = db.get(ProjectDetails, project.id)
+    return {**{c.name: getattr(project, c.name) for c in Project.__table__.columns},
+            "details": details.data if details else None}
+
 
 class Visitor(Base):
     __tablename__ = "visitors"
@@ -67,7 +111,7 @@ def archive(request: Request, db=Depends(session)):
         likes = list(db.scalars(select(Like.visitor).where(Like.project==p.id)))
         comments = db.execute(select(Comment.id,Comment.body,Comment.parent,Visitor.name)
             .join(Visitor,Visitor.token==Comment.visitor).where(Comment.project==p.id).order_by(Comment.id))
-        projects.append(dict(project=p,likes=len(likes),liked=token in likes,comments=comments.mappings().all()))
+        projects.append(dict(project=project_data(db,p),likes=len(likes),liked=token in likes,comments=comments.mappings().all()))
     return {"name":user.name if user else "", "items":projects}
 
 class Action(BaseModel):
@@ -115,18 +159,22 @@ class Entry(BaseModel):
     link: HttpUrl
     cover: HttpUrl
     published: bool = True
+    details: Optional[Details] = None
 
 @app.get("/manage",dependencies=[Depends(admin)])
 def manage(db=Depends(session)):
-    return [dict(project=p,names=list(db.scalars(select(Visitor.name).join(Like).where(Like.project==p.id)))) for p in db.scalars(select(Project))]
+    return [dict(project=project_data(db,p),names=list(db.scalars(select(Visitor.name).join(Like).where(Like.project==p.id)))) for p in db.scalars(select(Project))]
 
 @app.post("/manage",dependencies=[Depends(admin)])
 def save(entry:Entry,pid:int=0,db=Depends(session)):
     p = db.get(Project,pid) if pid else Project()
     if not p:
         raise HTTPException(404)
-    for k,v in entry.model_dump(mode="json").items():
+    for k,v in entry.model_dump(mode="json", exclude={"details"}).items():
         setattr(p,k,v)
     db.add(p)
+    db.flush()
+    if entry.details is not None:
+        db.merge(ProjectDetails(project_id=p.id, data=entry.details.model_dump(mode="json")))
     db.commit()
     return p.id

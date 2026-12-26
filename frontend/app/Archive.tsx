@@ -1,10 +1,11 @@
 'use client'
+import ProjectDetails, {type Details} from './ProjectDetails'
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,Heart,MessageCircle,Search,X,Send} from 'lucide-react'
 
 type Comment={id:number,name:string,body:string,parent:number|null}
-type Item={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string},likes:number,liked:boolean,comments:Comment[]}
+type Item={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string|null,details:Details|null},likes:number,liked:boolean,comments:Comment[]}
 function Cover({item}:{item:Item}){
  const {cover,title}=item.project
  return <div className="cover" role="img" aria-label={title} style={cover.length===1?{backgroundPosition:[ '2.2%','51.3%','97.4%'][+cover]+' 63.85%'}:{backgroundImage:'url("'+cover+'")',backgroundSize:'cover',backgroundPosition:'center'}}/>
@@ -107,6 +108,7 @@ export default function Archive({projectId=0}:{projectId?:number}){
  }}>{notice||'작품 링크 복사'}</button>
  </div>
  </section>
+ <ProjectDetails project={current.project}><Cover item={current}/></ProjectDetails>
  <section id="questions" className="discussion">
   <h3>질문과 답변 · {questions(current).length}</h3>
  {questions(current).map(c=><div className="thread" key={c.id}><b>{c.name}</b><p>{c.body}</p><button onClick={()=>{reply(c.id);document.getElementById("question-input")?.focus()}}>답변하기</button>

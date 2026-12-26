@@ -1,6 +1,13 @@
 'use client'
 import {useState} from 'react'
-type RecordItem={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string,published:boolean},names:string[]}
+import type {Details} from '../ProjectDetails'
+function readDetails(data:FormData){
+ const lines=(key:string)=>String(data.get(key)??'').split('\n').map(s=>s.trim()).filter(Boolean)
+ const details={notion:String(data.get('notion')??'').trim()||null,members:lines('members'),features:lines('features'),stack:lines('stack'),screenshots:lines('screenshots'),github:String(data.get('github')??'').trim()||null}
+ for(const key of Object.keys(details))data.delete(key)
+ return details
+}
+type RecordItem={project:{id:number,title:string,stage:number,team:number,description:string,cover:string,link:string,published:boolean,details:Details|null},names:string[]}
 export default function Admin(){
  const [key,change]=useState(''),[items,set]=useState<RecordItem[]|null>(null),[message,notify]=useState(''),[id,edit]=useState(0)
  const p=items?.find(i=>i.project.id===id)?.project
@@ -8,7 +15,8 @@ export default function Admin(){
   const headers={Authorization:'Bearer '+key,'Content-Type':'application/json'}
   try{
    if(data){
-    const r=await fetch('/api/manage?pid='+id,{method:'POST',headers,body:JSON.stringify({...Object.fromEntries(data),published:data.has('published')})})
+    const details=readDetails(data)
+    const r=await fetch('/api/manage?pid='+id,{method:'POST',headers,body:JSON.stringify({...Object.fromEntries(data),details,published:data.has('published')})})
     if(!r.ok)throw Error('관리 키와 입력한 주소를 확인해 주세요.')
    }
    const r=await fetch('/api/manage',{headers,cache:'no-store'})
@@ -31,6 +39,14 @@ export default function Admin(){
  <label>소개<textarea name="description" required defaultValue={p?.description}/></label>
  <label>배포 주소<input type="url" name="link" required defaultValue={p?.link}/></label>
  <label>대표 이미지 주소<input type="url" name="cover" required defaultValue={p?.cover?.startsWith('http')?p.cover:''}/></label>
+ <p>각 항목은 한 줄에 하나씩 입력해 주세요. 팀원은 공개에 동의한 이름만 등록해 주세요.</p>
+ <label>팀원 소개<textarea name="members" placeholder="이름 | 역할 | 담당 기능" defaultValue={p?.details?.members.join('\n')}/></label>
+ <label>기술 스택<textarea name="stack" defaultValue={p?.details?.stack.join('\n')}/></label>
+ <label>주요 기능<textarea name="features" defaultValue={p?.details?.features.join('\n')}/></label>
+ <label>스크린샷 이미지 주소 (최대 20개)<textarea name="screenshots" placeholder="https://..." defaultValue={p?.details?.screenshots.join('\n')}/></label>
+ <label>GitHub 저장소<input name="github" type="url" placeholder="https://github.com/owner/repository" defaultValue={p?.details?.github??''}/></label>
+ <label>팀 노션 페이지<input name="notion" type="url" placeholder="https://www.notion.so/..." defaultValue={p?.details?.notion??''}/></label>
+ <p>방문자에게 공개해도 되는 링크만 입력하세요. 페이지 열람 권한은 노션에서 관리해요.</p>
  <label><input className="w-auto! mr-2!" type="checkbox" name="published" defaultChecked={p?.published??true}/>공개</label>
  <button className="solid ml-6">저장</button></form></>}
  <p role="status">{message}</p></section></main>
