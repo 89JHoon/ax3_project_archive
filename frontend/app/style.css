@@ -994,3 +994,199 @@ a.repo {
 .sectionTitle select {
   flex-shrink: 0;
 }
+.discussion :target {
+  background: #f3f6ff;
+  border-radius: 12px;
+  outline: 5px solid #f3f6ff;
+}
+.notice-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  flex: none;
+}
+.notice-bell svg {
+  width: 21px;
+  height: 21px;
+}
+.notice-bell b {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  background: #425add;
+  color: white;
+  border-radius: 14px;
+  padding: 1px 5px;
+  font-size: 10px;
+}
+/* 좁은 화면에서는 검색과 배너 탐색을 각각 별도 행으로 배치한다. */
+@media (max-width: 760px) {
+  .topbar {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 0;
+  }
+  .topbar label {
+    order: 2;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #dbe3ef;
+    background: #f6f8fc;
+    border-radius: 12px;
+  }
+  .topbar input {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .topbar .logo {
+    margin-right: auto;
+  }
+  .topbar .profile-link,
+  .notice-bell,
+  .account,
+  .topic-tabs button,
+  .filters button,
+  .respond,
+  .fold,
+  .post-types button,
+  .pager button,
+  .my-page nav button {
+    min-height: 44px;
+  }
+  .topbar .profile-link {
+    display: inline-flex;
+    align-items: center;
+  }
+  .notice-bell,
+  .pager button,
+  .topic-tabs button {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .notice-bell b {
+    right: 0;
+    top: 1px;
+  }
+  .spot .copy {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px 8px;
+    align-items: center;
+    padding: 20px;
+  }
+  .copy small,
+  .copy h1,
+  .copy p {
+    grid-column: 1/-1;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .copy h1,
+  .info h1 {
+    font-size: clamp(29px, 8vw, 40px);
+    line-height: 1.14;
+    letter-spacing: -0.04em;
+  }
+  .copy p,
+  .info p,
+  .my-profile,
+  .activity-row {
+    overflow-wrap: anywhere;
+  }
+  .spot .discover {
+    margin: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .spot .pager {
+    position: static;
+    margin: 0;
+    justify-self: end;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .topic-tabs {
+    gap: 4px 10px;
+    justify-content: flex-start;
+  }
+  .topic-tabs button {
+    padding: 8px 4px;
+  }
+  .sectionTitle h2 {
+    font-size: 20px;
+    line-height: 1.35;
+    padding-right: 0;
+    margin: 0;
+  }
+  .sectionTitle {
+    gap: 10px;
+  }
+  .sectionTitle select,
+  .composer textarea,
+  .login-box input {
+    font-size: 16px;
+  }
+  .filters,
+  .author,
+  .send-row,
+  .post-types {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .filters button {
+    padding-bottom: 4px;
+  }
+  .send-row button {
+    margin-left: auto;
+  }
+  .author strong {
+    flex: 1;
+    min-width: 80px;
+  }
+  .my-page nav {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .my-page header,
+  .my-page .activity-row {
+    padding: 16px 0;
+  }
+  .my-page .my-profile h1 {
+    margin: 6px 0;
+  }
+}
+@media (max-width: 370px) {
+  .spot .copy {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .spot .pager {
+    justify-self: center;
+  }
+  .spot .discover {
+    justify-self: stretch;
+  }
+  .topbar {
+    gap: 6px;
+  }
+  .topbar .logo {
+    font-size: 29px;
+  }
+  .topbar .ml-auto {
+    order: 2;
+    width: 100%;
+    padding: 6px 0;
+  }
+  .post-types button,
+  .filters button {
+    font-size: 12px;
+  }
+}

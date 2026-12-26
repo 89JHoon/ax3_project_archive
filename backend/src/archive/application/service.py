@@ -28,8 +28,17 @@ class ArchiveService:
             if pid in items:
                 items[pid]["likes"] += 1
                 items[pid]["liked"] |= mine
-        for row in await self.repo.comments():
+        for row in await self.repo.comments(token):
             message = dict(row)
+            if not message["body"]:
+                message.update(
+                    deleted=True,
+                    mine=False,
+                    name="삭제된 사용자",
+                    role=None,
+                    track=None,
+                    body="삭제된 댓글입니다.",
+                )
             pid = message.pop("project")
             if pid in items:
                 items[pid]["comments"].append(message)
@@ -82,4 +91,25 @@ class ArchiveService:
                 original = await self.repo.parent(parent) if parent else None
                 message = Message.create(pid, body, category, parent, original)
                 track, role, permission = await self.repo.visitor_labels(token)
-                self.repo.add_message(pid, token, message, track, role)
+                await self.repo.add_message(pid, token, message, track, role)
+
+    async def activity(self, visitor):
+        track, role, permission = await self.repo.visitor_labels(visitor)
+        projects = await self.repo.projects(public=False, owner=visitor)
+        mine = [
+            {k: p[k] for k in ("id", "title", "published", "shared")}
+            for p in projects.values()
+            if not p["deleted"]
+            and (p["published"] or permission in ("admin", "own"))
+            and (not p["shared"] or permission in ("admin", "own"))
+        ]
+        liked, comments = await self.repo.activity(visitor)
+        return {
+            "name": await self.repo.visitor_name(visitor),
+            "track": track,
+            "role": role,
+            "permission": permission,
+            "projects": mine,
+            "likes": liked,
+            "comments": comments,
+        }

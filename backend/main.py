@@ -3,6 +3,8 @@ from typing import Optional
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from src.archive.domain.rules import (
@@ -29,9 +31,26 @@ def create_app(settings: Optional[Settings] = None):
         finally:
             await engine.dispose()
 
-    app = FastAPI(title="AX³ Project Archive", lifespan=lifespan)
+    app = FastAPI(
+        title="AX³ Project Archive",
+        lifespan=lifespan,
+        openapi_url=None if config.production else "/openapi.json",
+    )
     app.state.settings = config
     app.include_router(router)
+
+    @app.get("/health")
+    async def health():
+        headers = {"Cache-Control": "no-store"}
+        try:
+            async with app.state.sessions() as db:
+                await db.execute(text("SELECT 1"))
+        except (SQLAlchemyError, OSError):
+            return JSONResponse(
+                {"status": "unavailable"}, status_code=503, headers=headers
+            )
+        return JSONResponse({"status": "ok"}, headers=headers)
+
     errors = {
         MissingProject: (404, "프로젝트를 찾을 수 없어요."),
         UnknownVisitor: (401, "로그인하고 수강생 정보를 입력해 주세요."),

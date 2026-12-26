@@ -115,6 +115,9 @@ def ensure_schema(connection):
 
 async def initialize(engine, seed_demo):
     async with engine.begin() as connection:
+        if engine.dialect.name == "postgresql":
+            # 여러 인스턴스가 동시에 시작해도 초기 주제와 테이블은 한 번만 생성한다.
+            await connection.execute(text("SELECT pg_advisory_xact_lock(73031301)"))
         await connection.run_sync(ensure_schema)
     if seed_demo and engine.dialect.name == "sqlite":
         async with async_sessionmaker(engine).begin() as db:

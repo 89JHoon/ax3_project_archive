@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, LargeBinary, String
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
@@ -80,3 +80,22 @@ class Topic(Base):
     number = Column(Integer, unique=True)
     title = Column(String(60), unique=True, nullable=False)
     description = Column(String(300), nullable=False)
+
+
+class CoverImage(Base):
+    __tablename__ = "cover_images"
+    project = Column(ForeignKey("projects.id"), primary_key=True)
+    data = Column(LargeBinary, nullable=False)
+
+
+class Collaborator(Base):
+    __tablename__ = "collaborators"
+    project = Column(ForeignKey("projects.id"), primary_key=True)
+    visitor = Column(ForeignKey("visitors.token"), primary_key=True)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    recipient = Column(ForeignKey("visitors.token"), primary_key=True)
+    comment = Column(ForeignKey("comments.id"), primary_key=True)
+    seen = Column(Boolean, nullable=False, default=False)

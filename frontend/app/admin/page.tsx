@@ -1,5 +1,9 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
+import TeamAccess from './TeamAccess'
+import Dashboard from './Dashboard'
+import Moderation from './Moderation'
+import CoverField from './CoverField'
 import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
 import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft } from 'lucide-react'
@@ -33,6 +37,7 @@ type RecordItem = {
     description: string
     cover: string
     link: string | null
+    shared: boolean
     deleted: boolean
     published: boolean
     details: Details | null
@@ -265,8 +270,10 @@ export default function Admin() {
           }),
         })
         checkAuth(r)
+        if (r.status === 413) throw Error('이미지가 너무 커요.')
         if (r.status === 422) {
           const detail = (await r.json()).detail
+          if (typeof detail === 'string') throw Error(detail)
           const field = detail?.[0]?.loc?.at(-1)
           throw Error(
             field === 'github'
@@ -305,6 +312,7 @@ export default function Admin() {
       const topicList = await fetch('/api/topics', { cache: 'no-store' })
       if (!topicList.ok) throw Error('프로젝트 주제를 불러오지 못했어요.')
       setTopics(await topicList.json())
+      switchTab(level === 'own' ? '프로젝트' : '대시보드')
       setScope(level)
       set(await r.json())
       change('')
@@ -384,7 +392,7 @@ export default function Admin() {
                 <nav>
                   {(scope === 'own'
                     ? ['프로젝트', '휴지통']
-                    : ['프로젝트', '휴지통', '주제 관리', '회원 · 설정']
+                    : ['대시보드', '프로젝트', '휴지통', '댓글 관리', '주제 관리', '회원 · 설정']
                   ).map((t) => (
                     <button
                       key={t}
@@ -401,6 +409,7 @@ export default function Admin() {
                   ))}
                 </nav>
               )}
+              {tab === '대시보드' && <Dashboard token={token} topics={topics} />}
               {tab === '회원 · 설정' && (
                 <>
                   <section className="members">
@@ -509,6 +518,7 @@ export default function Admin() {
                   </section>
                 </>
               )}
+              {tab === '댓글 관리' && <Moderation headers={managementHeaders(token)} />}
               {tab === '주제 관리' && <TopicManager topics={topics} save={saveTopic} />}
               {(tab === '프로젝트' || trash) && id < 0 && (
                 <>
@@ -567,6 +577,11 @@ export default function Admin() {
                           )}
                         </p>
                         <strong>{q.title}</strong>
+                        {q.shared ? (
+                          <p>공동 관리</p>
+                        ) : (
+                          !trash && <TeamAccess pid={q.id} headers={managementHeaders(token)} />
+                        )}
                         {names.length > 0 && (
                           <details>
                             <summary>좋아요 {names.length}명</summary>
@@ -585,10 +600,12 @@ export default function Admin() {
                             <Pencil />
                             수정
                           </button>
-                          <button className="danger" onClick={() => request(undefined, q)}>
-                            <Trash2 />
-                            삭제
-                          </button>
+                          {!q.shared && (
+                            <button className="danger" onClick={() => request(undefined, q)}>
+                              <Trash2 />
+                              삭제
+                            </button>
+                          )}
                         </>
                       )}
                     </article>
@@ -667,20 +684,7 @@ export default function Admin() {
                         placeholder={p && !p.link ? '비워 두면 기존 예시 유지' : 'https://'}
                       />
                     </label>
-                    <label>
-                      대표 이미지 주소
-                      <input
-                        type="url"
-                        name="cover"
-                        required={!p || p.cover.startsWith('http')}
-                        placeholder={
-                          p && !p.cover.startsWith('http')
-                            ? '비워 두면 기존 이미지 유지'
-                            : 'https://'
-                        }
-                        defaultValue={p?.cover?.startsWith('http') ? p.cover : ''}
-                      />
-                    </label>
+                    <CoverField existing={p?.cover} />
                     <p>
                       각 항목은 한 줄에 하나씩 입력해 주세요. 팀원은 공개에 동의한 이름만 등록해
                       주세요.

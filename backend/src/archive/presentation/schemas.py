@@ -71,6 +71,7 @@ class Entry(BaseModel):
 
     description: str
     link: Optional[HttpUrl] = None
+    image: Optional[str] = Field(None, max_length=4194304)
     cover: Optional[HttpUrl] = None
     published: bool = True
     details: Optional[Details] = None
@@ -89,7 +90,14 @@ class ProjectView(BaseModel):
     details: Optional[Details]
 
 
+class CommentEdit(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+    body: str = Field(min_length=1, max_length=800)
+
+
 class CommentView(BaseModel):
+    mine: bool
+    deleted: bool = False
     track: Optional[str]
     role: Optional[str]
     id: int
@@ -127,6 +135,7 @@ class ArchiveView(BaseModel):
 
 
 class ManagedProject(ProjectView):
+    shared: bool
     deleted: bool
 
 

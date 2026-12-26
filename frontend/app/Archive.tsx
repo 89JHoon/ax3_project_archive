@@ -1,6 +1,7 @@
 'use client'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
+import NoticeBell from './NoticeBell'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
@@ -47,7 +48,6 @@ function Cover({ item }: { item: Item }) {
 const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const [topics, setTopics] = useState<Topic[]>([])
-  const selectedTopic = topics.find((t) => t.id === stage)
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
     [manage, setManage] = useState(false),
@@ -57,6 +57,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     [query, search] = useState(''),
     [stage, filter] = useState(0),
     [sort, order] = useState('최신순')
+  const selectedTopic = topics.find((t) => t.id === stage)
   const [id, open] = useState(0),
     [drafts, setDrafts] = useState<Record<number, string>>({}),
     [parent, reply] = useState(0),
@@ -198,13 +199,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
         </button>
         {name ? (
           <>
+            <NoticeBell />
             {manage && (
               <Link href="/admin" className="profile-link">
                 관리
               </Link>
             )}
-            <Link className="profile-link" href="/login">
-              내 정보
+            <Link className="profile-link" href="/me">
+              내 활동
             </Link>
             <button
               className="account"
@@ -392,6 +394,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           </section>
           <ProjectDetails project={current.project} />
           <Discussion
+            reload={() => load()}
             category={category}
             setCategory={setCategory}
             comments={current.comments}
