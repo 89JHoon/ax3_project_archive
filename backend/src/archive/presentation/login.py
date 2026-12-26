@@ -93,7 +93,8 @@ def set_cookie(request, response, key, value, ttl):
         httponly=True,
         samesite="lax",
         max_age=ttl,
-        secure=request.url.scheme == "https"
+        secure=request.app.state.settings.production
+        or request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto") == "https",
     )
 
