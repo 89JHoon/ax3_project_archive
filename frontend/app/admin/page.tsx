@@ -1,5 +1,6 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
+import Moderation from './Moderation'
 import CoverField from './CoverField'
 import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
@@ -387,7 +388,7 @@ export default function Admin() {
                 <nav>
                   {(scope === 'own'
                     ? ['프로젝트', '휴지통']
-                    : ['프로젝트', '휴지통', '주제 관리', '회원 · 설정']
+                    : ['프로젝트', '휴지통', '댓글 관리', '주제 관리', '회원 · 설정']
                   ).map((t) => (
                     <button
                       key={t}
@@ -512,6 +513,7 @@ export default function Admin() {
                   </section>
                 </>
               )}
+              {tab === '댓글 관리' && <Moderation headers={managementHeaders(token)} />}
               {tab === '주제 관리' && <TopicManager topics={topics} save={saveTopic} />}
               {(tab === '프로젝트' || trash) && id < 0 && (
                 <>

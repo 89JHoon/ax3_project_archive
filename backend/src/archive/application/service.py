@@ -28,8 +28,17 @@ class ArchiveService:
             if pid in items:
                 items[pid]["likes"] += 1
                 items[pid]["liked"] |= mine
-        for row in await self.repo.comments():
+        for row in await self.repo.comments(token):
             message = dict(row)
+            if not message["body"]:
+                message.update(
+                    deleted=True,
+                    mine=False,
+                    name="삭제된 사용자",
+                    role=None,
+                    track=None,
+                    body="삭제된 댓글입니다.",
+                )
             pid = message.pop("project")
             if pid in items:
                 items[pid]["comments"].append(message)

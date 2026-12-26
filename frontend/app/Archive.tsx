@@ -392,6 +392,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           </section>
           <ProjectDetails project={current.project} />
           <Discussion
+            reload={() => load()}
             category={category}
             setCategory={setCategory}
             comments={current.comments}

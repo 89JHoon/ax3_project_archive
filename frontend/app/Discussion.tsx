@@ -12,6 +12,8 @@ import {
 export type Category = 'question' | 'cheer' | 'suggestion'
 const labels = { all: '전체', cheer: '응원', question: '질문', suggestion: '제안' }
 export type Comment = {
+  mine: boolean
+  deleted: boolean
   track: string | null
   role: string | null
   category: Category
@@ -22,6 +24,7 @@ export type Comment = {
 }
 
 type Props = {
+  reload: () => Promise<void>
   category: Category
   setCategory: (value: Category) => void
   comments: Comment[]
@@ -68,6 +71,7 @@ function groupThreads(comments: Comment[]) {
 }
 
 export default function Discussion({
+  reload,
   category,
   setCategory,
   comments,
@@ -172,26 +176,90 @@ export default function Discussion({
     </div>
   )
 
+  const [editing, edit] = useState(0)
+  const [draft, update] = useState('')
+  const [saving, save] = useState(false)
+  async function change(id: number, remove = false) {
+    if (remove && !confirm('이 글을 삭제할까요? 달린 답글은 유지돼요.')) return
+    save(true)
+    try {
+      const res = await fetch('/api/comments/' + id, {
+        method: remove ? 'DELETE' : 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: remove ? undefined : JSON.stringify({ body: draft }),
+      })
+      if (!res.ok) throw Error()
+      if (parent === id) reply(0)
+      edit(0)
+      await reload()
+    } catch {
+      alert('처리하지 못했어요. 로그인 상태를 확인해 주세요.')
+    } finally {
+      save(false)
+    }
+  }
   function message(c: Comment, root: number) {
     const original = c.parent ? byId.get(c.parent) : undefined
     return (
       <div className={original ? 'response' : 'post'} key={c.id} id={'comment-' + c.id}>
-        <div className="author">
-          <span aria-hidden>{c.name.slice(0, 1)}</span>
-          <strong>
-            {c.track && <em className="track-label">{c.track} · </em>}
-            {c.name}
-            <RoleBadge role={c.role} />
-          </strong>
-          {!original && <b className={c.category}>{labels[c.category]}</b>}
-        </div>
-        {original && (
+        {!c.deleted && (
+          <div className="author">
+            <span aria-hidden>{c.name.slice(0, 1)}</span>
+            <strong>
+              {c.track && <em className="track-label">{c.track} · </em>}
+              {c.name}
+              <RoleBadge role={c.role} />
+            </strong>
+            {!original && <b className={c.category}>{labels[c.category]}</b>}
+          </div>
+        )}
+        {original && !c.deleted && (
           <a className="quoted" href={'#comment-' + original.id}>
             ↳ {author(original)} · {original.body}
           </a>
         )}
-        <p>{c.body}</p>
-        {parent === c.id ? (
+        {editing === c.id && !c.deleted ? (
+          <div>
+            <textarea
+              className="w-full rounded-xl border p-3"
+              aria-label="댓글 수정"
+              maxLength={800}
+              value={draft}
+              onChange={(e) => update(e.target.value)}
+            />
+            <div className="flex gap-4">
+              <button disabled={saving} onClick={() => edit(0)}>
+                취소
+              </button>
+              <button
+                className="solid"
+                disabled={saving || !draft.trim()}
+                onClick={() => change(c.id)}
+              >
+                저장
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p>{c.body}</p>
+        )}
+        {c.mine && !c.deleted && editing !== c.id && (
+          <div className="flex gap-4 justify-end text-sm text-slate-500">
+            <button
+              disabled={saving}
+              onClick={() => {
+                edit(c.id)
+                update(c.body)
+              }}
+            >
+              수정
+            </button>
+            <button disabled={saving} onClick={() => change(c.id, true)}>
+              삭제
+            </button>
+          </div>
+        )}
+        {c.deleted || editing === c.id ? null : parent === c.id ? (
           editor
         ) : (
           <button

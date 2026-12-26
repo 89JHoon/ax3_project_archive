@@ -76,12 +76,13 @@ class ArchiveRepository:
             .where(Project.published)
         )
 
-    async def comments(self):
+    async def comments(self, token):
         query = (
             select(
                 Comment.project,
                 Comment.id,
                 Comment.body,
+                (Comment.visitor == token).label("mine"),
                 Comment.track,
                 Comment.role,
                 Comment.parent,
@@ -113,9 +114,27 @@ class ArchiveRepository:
         else:
             self.db.add(Like(project=pid, visitor=token))
 
+    async def change_comment(self, cid, visitor, body, moderate):
+        row = await self.db.get(Comment, cid, with_for_update=True)
+        if (
+            not row
+            or not row.body
+            or (
+                not moderate
+                and (
+                    not visitor
+                    or row.visitor != visitor
+                    or not await self.published(row.project)
+                )
+            )
+        ):
+            return False
+        row.body = body
+        return True
+
     async def parent(self, cid):
         row = await self.db.get(Comment, cid)
-        return Parent(row.project, row.category) if row else None
+        return Parent(row.project, row.category) if row and row.body else None
 
     async def visitor_labels(self, token):
         if not token:

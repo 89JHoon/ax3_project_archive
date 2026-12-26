@@ -8,7 +8,15 @@ from ..infrastructure.models import CoverImage
 from .auth import issue_token
 from .login import current_visitor, full_manager, manager
 from .login import router as login_router
-from .schemas import Action, AdminView, ArchiveView, Entry, TopicInput, TopicView
+from .schemas import (
+    Action,
+    AdminView,
+    ArchiveView,
+    CommentEdit,
+    Entry,
+    TopicInput,
+    TopicView,
+)
 
 router = APIRouter()
 router.include_router(login_router)
@@ -138,3 +146,33 @@ async def cover(pid: int, svc: ArchiveService = Depends(service)):
         media_type="image/jpeg",
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )
+
+
+@router.patch("/comments/{cid}", status_code=204)
+async def edit_comment(
+    cid: int,
+    data: CommentEdit,
+    visitor=Depends(current_visitor),
+    svc: ArchiveService = Depends(service),
+):
+    async with svc.db.begin():
+        if not await svc.repo.change_comment(cid, visitor, data.body, False):
+            raise HTTPException(403)
+
+
+@router.delete("/comments/{cid}", status_code=204)
+async def remove_comment(
+    cid: int, visitor=Depends(current_visitor), svc: ArchiveService = Depends(service)
+):
+    async with svc.db.begin():
+        if not await svc.repo.change_comment(cid, visitor, "", False):
+            raise HTTPException(403)
+
+
+@router.delete(
+    "/manage/comments/{cid}", dependencies=[Depends(full_manager)], status_code=204
+)
+async def moderate_comment(cid: int, svc: ArchiveService = Depends(service)):
+    async with svc.db.begin():
+        if not await svc.repo.change_comment(cid, None, "", True):
+            raise HTTPException(404)

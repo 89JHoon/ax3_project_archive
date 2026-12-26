@@ -90,7 +90,14 @@ class ProjectView(BaseModel):
     details: Optional[Details]
 
 
+class CommentEdit(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+    body: str = Field(min_length=1, max_length=800)
+
+
 class CommentView(BaseModel):
+    mine: bool
+    deleted: bool = False
     track: Optional[str]
     role: Optional[str]
     id: int
