@@ -215,3 +215,8 @@ async def mark_read(
         raise HTTPException(401)
     async with svc.db.begin():
         await svc.repo.mark_seen(visitor, cid)
+
+
+@router.get("/manage/dashboard", dependencies=[Depends(full_manager)])
+async def dashboard(svc: ArchiveService = Depends(service)):
+    return await svc.repo.dashboard()

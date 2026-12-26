@@ -298,3 +298,42 @@ class ArchiveRepository:
             .order_by(Comment.id.desc())
         )
         return likes.mappings().all(), comments.mappings().all()
+
+    async def dashboard(self):
+        members = await self.db.scalar(select(func.count()).select_from(Student))
+        statuses = await self.db.execute(
+            select(Project.deleted, Project.published, func.count()).group_by(
+                Project.deleted, Project.published
+            )
+        )
+        counts = {"published": 0, "private": 0, "trash": 0}
+        for deleted, published, total in statuses:
+            counts["trash" if deleted else "published" if published else "private"] = (
+                total
+            )
+        likes = (
+            select(Like.project, func.count().label("total"))
+            .group_by(Like.project)
+            .subquery()
+        )
+        comments = (
+            select(Comment.project, func.count().label("total"))
+            .where(Comment.body != "")
+            .group_by(Comment.project)
+            .subquery()
+        )
+        query = (
+            select(
+                Project.id,
+                Project.title,
+                Project.stage,
+                func.coalesce(likes.c.total, 0).label("likes"),
+                func.coalesce(comments.c.total, 0).label("comments"),
+            )
+            .outerjoin(likes, likes.c.project == Project.id)
+            .outerjoin(comments, comments.c.project == Project.id)
+            .where(Project.published, ~Project.deleted)
+            .order_by(Project.id.desc())
+        )
+        projects = (await self.db.execute(query)).mappings().all()
+        return {"members": members, **counts, "projects": projects}

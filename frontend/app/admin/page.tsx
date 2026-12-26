@@ -1,6 +1,7 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
 import TeamAccess from './TeamAccess'
+import Dashboard from './Dashboard'
 import Moderation from './Moderation'
 import CoverField from './CoverField'
 import TopicManager from './TopicManager'
@@ -311,6 +312,7 @@ export default function Admin() {
       const topicList = await fetch('/api/topics', { cache: 'no-store' })
       if (!topicList.ok) throw Error('프로젝트 주제를 불러오지 못했어요.')
       setTopics(await topicList.json())
+      switchTab(level === 'own' ? '프로젝트' : '대시보드')
       setScope(level)
       set(await r.json())
       change('')
@@ -390,7 +392,7 @@ export default function Admin() {
                 <nav>
                   {(scope === 'own'
                     ? ['프로젝트', '휴지통']
-                    : ['프로젝트', '휴지통', '댓글 관리', '주제 관리', '회원 · 설정']
+                    : ['대시보드', '프로젝트', '휴지통', '댓글 관리', '주제 관리', '회원 · 설정']
                   ).map((t) => (
                     <button
                       key={t}
@@ -407,6 +409,7 @@ export default function Admin() {
                   ))}
                 </nav>
               )}
+              {tab === '대시보드' && <Dashboard token={token} topics={topics} />}
               {tab === '회원 · 설정' && (
                 <>
                   <section className="members">
