@@ -52,12 +52,19 @@ class Action(BaseModel):
 
 
 class Entry(BaseModel):
+    @field_validator("title", "description", mode="before")
+    @classmethod
+    def nonempty(cls, value):
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("내용을 입력하세요.")
+        return value.strip() if isinstance(value, str) else value
+
     title: str = Field(min_length=1, max_length=80)
     stage: int = Field(ge=1, le=5)
     team: int = Field(ge=1)
     description: str
-    link: HttpUrl
-    cover: HttpUrl
+    link: Optional[HttpUrl] = None
+    cover: Optional[HttpUrl] = None
     published: bool = True
     details: Optional[Details] = None
 
@@ -98,6 +105,10 @@ class ArchiveView(BaseModel):
     items: list[ItemView]
 
 
+class ManagedProject(ProjectView):
+    deleted: bool
+
+
 class AdminView(BaseModel):
-    project: ProjectView
+    project: ManagedProject
     names: list[str]

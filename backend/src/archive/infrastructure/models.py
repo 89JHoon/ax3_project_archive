@@ -13,6 +13,7 @@ class Project(Base):
     description = Column(String)
     link = Column(String)
     cover = Column(String)
+    deleted = Column(Boolean, nullable=False, server_default="0")
     published = Column(Boolean, default=True)
 
 

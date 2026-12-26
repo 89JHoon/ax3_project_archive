@@ -39,6 +39,11 @@ class ArchiveService:
                 items[pid]["names"].append(name)
         return list(items.values())
 
+    async def set_deleted(self, pid, deleted):
+        async with self.db.begin():
+            if not await self.repo.set_deleted(pid, deleted):
+                raise MissingProject
+
     async def save(self, pid, fields):
         async with self.db.begin():
             details = fields.pop("details", None)

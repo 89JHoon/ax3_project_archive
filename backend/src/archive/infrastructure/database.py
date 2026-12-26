@@ -20,6 +20,14 @@ def build_engine(url):
 
 def ensure_schema(connection):
     Base.metadata.create_all(connection)
+    if "deleted" not in {
+        c["name"] for c in inspect(connection).get_columns("projects")
+    }:
+        connection.execute(
+            text(
+                "ALTER TABLE projects ADD COLUMN deleted BOOLEAN NOT NULL DEFAULT FALSE"
+            )
+        )
     columns = {col["name"] for col in inspect(connection).get_columns("comments")}
     if "track" not in columns:
         connection.execute(text("ALTER TABLE comments ADD COLUMN track VARCHAR(80)"))

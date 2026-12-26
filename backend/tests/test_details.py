@@ -114,3 +114,34 @@ class DetailsTest(ArchiveCase):
                 ).status_code,
                 400,
             )
+
+    def test_trash(self):
+        c = self.client
+        h = self.admin_headers()
+        enroll(c, "민수")
+        for data in [{"like": True}, {"body": "응원"}]:
+            c.post("/participate/1", json=data).raise_for_status()
+        url = "/manage/1"
+        entry = {"title": "수정", "description": "소개", "stage": 4, "team": 3}
+        self.assertEqual(c.post("/manage", headers=h, json=entry).status_code, 422)
+        self.assertEqual(c.delete(url).status_code, 403)
+        self.assertEqual(c.delete(url, headers=h).status_code, 204)
+        self.assertEqual(c.post(url + "/restore").status_code, 403)
+        self.assertEqual(
+            c.post("/manage?pid=1", headers=h, json=entry).status_code, 404
+        )
+        self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 404)
+        self.assertTrue(
+            any(i["project"]["deleted"] for i in c.get("/manage", headers=h).json())
+        )
+        self.assertEqual(c.post(url + "/restore", headers=h).status_code, 204)
+        self.assertFalse(
+            any(i["project"]["id"] == 1 for i in c.get("/archive").json()["items"])
+        )
+        c.post("/manage?pid=1", headers=h, json=entry).raise_for_status()
+        item = next(
+            i for i in c.get("/archive").json()["items"] if i["project"]["id"] == 1
+        )
+        self.assertEqual(item["project"]["title"], "수정")
+        self.assertTrue(item["liked"])
+        self.assertEqual(item["comments"][0]["body"], "응원")

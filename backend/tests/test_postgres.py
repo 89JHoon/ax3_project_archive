@@ -54,3 +54,5 @@ class PostgresTest(unittest.TestCase):
                 f"/manage?pid={pid}", headers=auth, json={**entry, "published": False}
             ).raise_for_status()
             self.assertEqual(client.post(url, json={"like": True}).status_code, 404)
+            client.delete(f"/manage/{pid}", headers=auth).raise_for_status()
+            client.post(f"/manage/{pid}/restore", headers=auth).raise_for_status()

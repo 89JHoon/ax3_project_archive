@@ -33,6 +33,7 @@ class ArchiveRepository:
                 "link": p.link,
                 "cover": p.cover,
                 "published": p.published,
+                "deleted": p.deleted,
                 "details": details,
             }
         return result
@@ -106,9 +107,19 @@ class ArchiveRepository:
             )
         )
 
+    async def set_deleted(self, pid, deleted):
+        project = await self.db.get(Project, pid, with_for_update=True)
+        if project is None or project.deleted == deleted:
+            return False
+        project.published = False
+        project.deleted = deleted
+        return True
+
     async def save(self, pid, fields, details):
-        project = await self.db.get(Project, pid) if pid else Project()
-        if project is None:
+        project = (
+            await self.db.get(Project, pid, with_for_update=True) if pid else Project()
+        )
+        if project is None or project.deleted:
             return None
         for k, v in fields.items():
             setattr(project, k, v)
