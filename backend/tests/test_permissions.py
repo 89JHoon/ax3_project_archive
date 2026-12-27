@@ -98,6 +98,7 @@ class PermissionsTest(ArchiveCase):
         self.assertEqual(
             a.put(paths["member"], json={"permission": "root"}).status_code, 422
         )
+        self.assertEqual(a.post("/manage/students/" + uid + "/delete").status_code, 403)
         self.assertEqual(a.put(paths["root"], json=grant).status_code, 404)
         a.put(paths["member"], json=grant).raise_for_status()
         self.assertEqual(b.get("/manage").headers["X-AX-Scope"], "admin")

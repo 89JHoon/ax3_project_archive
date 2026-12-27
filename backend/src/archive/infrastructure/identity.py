@@ -108,6 +108,9 @@ class IdentityRepository:
                         Student.track,
                         Student.role,
                         Visitor.name,
+                        Student.original_name,
+                        Student.suspended,
+                        Student.deleted_at,
                         Student.permission,
                         Student.visitor,
                     )
@@ -127,7 +130,12 @@ class IdentityRepository:
     async def grant(self, visitor, permission):
         result = await self.db.execute(
             update(Student)
-            .where(Student.visitor == visitor, Student.permission != "root")
+            .where(
+                Student.visitor == visitor,
+                Student.permission != "root",
+                Student.deleted_at.is_(None),
+                ~Student.suspended,
+            )
             .values(permission=permission)
         )
         return result.rowcount == 1

@@ -53,6 +53,9 @@ class Comment(Base):
 class Student(Base):
     __tablename__ = "students"
     subject = Column(String, primary_key=True)
+    suspended = Column(Boolean, nullable=False, server_default="0")
+    deleted_at = Column(Integer)
+    original_name = Column(String)
     permission = Column(String(16), nullable=False, server_default="member")
     visitor = Column(ForeignKey("visitors.token"), unique=True, nullable=False)
     role = Column(String(80))
@@ -108,3 +111,12 @@ class NameChange(Base):
     previous = Column(String, nullable=False)
     current = Column(String, nullable=False)
     changed_at = Column(Integer, nullable=False)
+
+
+class MemberEvent(Base):
+    __tablename__ = "member_events"
+    id = Column(Integer, primary_key=True)
+    member = Column(String, nullable=False, index=True)
+    actor = Column(String, nullable=False)
+    action = Column(String, nullable=False)
+    created = Column(Integer, nullable=False)

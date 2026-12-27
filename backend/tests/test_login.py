@@ -28,6 +28,8 @@ class LoginTests(ArchiveCase):
             member.pop("id")[:10],
             c.get("/auth/profile").json()["memberCode"],
         )
+        self.assertFalse(member.pop("suspended"))
+        self.assertIsNone(member.pop("deleted_at"))
         self.assertEqual(member, profile)
         public = self.other().get("/archive").json()
         self.assertIsNone(public["track"])

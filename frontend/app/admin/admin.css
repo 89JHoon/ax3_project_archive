@@ -468,3 +468,74 @@
   color: #53627a;
   font-size: 12px;
 }
+.admin-panel nav {
+  flex-wrap: wrap;
+}
+.member-tabs,
+.member-buttons,
+.member-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.member-tabs {
+  margin: 20px 0 12px;
+}
+.member-tabs button,
+.member-buttons button {
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-weight: 600;
+  font-size: 14px;
+  background: #f0f4fa;
+  color: #455775;
+}
+.member-tabs button[aria-pressed='true'],
+.member-buttons .solid {
+  color: white;
+  background: #243556;
+}
+.member-tabs b {
+  opacity: 0.8;
+  font-size: 12px;
+}
+.member-buttons .member-danger {
+  color: #b32746;
+  background: #fff0f3;
+  margin-left: auto;
+}
+.member-buttons button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.member-tools {
+  width: 100%;
+}
+.member-events,
+.member-edit {
+  background: #f7f9fc;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.member-edit {
+  align-items: end;
+}
+.member-edit label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.admin-panel .member-edit label :is(input, select) {
+  width: 100%;
+  margin: 6px 0 0;
+  background: white;
+}
+.members input[type='search'] {
+  width: 100%;
+  margin: 14px 0;
+}
+.members .project-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

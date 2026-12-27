@@ -68,9 +68,11 @@ export default function Login({ done, cancel }: { done: () => void; cancel?: () 
         })
         if (!r.ok) {
           warn(
-            r.status === 422
-              ? '이름, 트랙과 구분을 확인해 주세요.'
-              : '인증을 확인하지 못했어요. 로그인 화면을 다시 열어 주세요.',
+            r.status === 403
+              ? '이용이 제한된 계정이에요. 관리자에게 문의해 주세요.'
+              : r.status === 422
+                ? '이름, 트랙과 구분을 확인해 주세요.'
+                : '인증을 확인하지 못했어요. 로그인 화면을 다시 열어 주세요.',
           )
           return
         }

@@ -1,4 +1,6 @@
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 from typing import Optional
 
 from fastapi import FastAPI, Request
@@ -7,7 +9,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from src.archive.application.identity import IdentityService
+from src.archive.application.identity import BlockedMember, IdentityService
+from src.archive.application.members import purge_expired
 from src.archive.domain.rules import (
     EmptyMessage,
     MissingProject,
@@ -17,6 +20,16 @@ from src.archive.domain.rules import (
 from src.archive.infrastructure.database import build_engine, initialize
 from src.archive.presentation.routes import router
 from src.config import Settings
+
+
+async def cleanup(sessions):
+    while True:
+        try:
+            async with sessions.begin() as db:
+                await purge_expired(db)
+        except Exception:
+            logging.error("회원 휴지통 만료 처리 실패")
+        await asyncio.sleep(3600)
 
 
 def create_app(settings: Optional[Settings] = None):
@@ -31,7 +44,13 @@ def create_app(settings: Optional[Settings] = None):
             if config.initial_root_id:
                 async with app.state.sessions.begin() as db:
                     await IdentityService(db).initialize_root(config.initial_root_id)
-            yield
+            worker = asyncio.create_task(cleanup(app.state.sessions))
+            try:
+                yield
+            finally:
+                worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker
         finally:
             await engine.dispose()
 
@@ -56,6 +75,7 @@ def create_app(settings: Optional[Settings] = None):
         return JSONResponse({"status": "ok"}, headers=headers)
 
     errors = {
+        BlockedMember: (403, "이용이 제한된 계정이에요. 관리자에게 문의해 주세요."),
         MissingProject: (404, "프로젝트를 찾을 수 없어요."),
         UnknownVisitor: (401, "로그인하고 수강생 정보를 입력해 주세요."),
         WrongThread: (400, "이 프로젝트에 없는 댓글이에요."),

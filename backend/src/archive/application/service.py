@@ -43,11 +43,15 @@ class ArchiveService:
         ]
         if linked:
             names = {
-                digest("portfolio:" + token)[:32]: name
-                for token, name in await self.repo.student_names()
+                digest("portfolio:" + token)[:32]: (name, deleted)
+                for token, name, deleted in await self.repo.student_names()
             }
             for member in linked:
-                member["name"] = names.get(member["student_id"], member["name"])
+                member["name"], deleted = names.get(
+                    member["student_id"], (member["name"], None)
+                )
+                if deleted is not None and filters.get("public", True):
+                    member.pop("student_id")
         return projects
 
     async def archive(self, token):
@@ -114,6 +118,16 @@ class ArchiveService:
             ]
             if linked:
                 students = {s["id"]: s["name"] for s in await self.roster()}
+                if pid and any(m["student_id"] not in students for m in linked):
+                    existing = {
+                        m.get("student_id")
+                        for m in await self.repo.existing_members(pid)
+                        if isinstance(m, dict)
+                    }
+                    for token, name, _ in await self.repo.student_names():
+                        key = digest("portfolio:" + token)[:32]
+                        if key in existing:
+                            students[key] = name
                 seen = set()
                 for member in linked:
                     key = member["student_id"]

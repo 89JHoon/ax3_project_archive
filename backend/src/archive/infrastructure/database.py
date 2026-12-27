@@ -82,6 +82,16 @@ def ensure_schema(connection):
         )
     if "owner" not in {c["name"] for c in inspect(connection).get_columns("projects")}:
         connection.execute(text("ALTER TABLE projects ADD COLUMN owner VARCHAR"))
+    student_columns = {c["name"] for c in inspect(connection).get_columns("students")}
+    for field, definition in (
+        ("suspended", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("deleted_at", "INTEGER"),
+        ("original_name", "VARCHAR"),
+    ):
+        if field not in student_columns:
+            connection.execute(
+                text(f"ALTER TABLE students ADD COLUMN {field} {definition}")
+            )
     if "permission" not in {
         c["name"] for c in inspect(connection).get_columns("students")
     }:

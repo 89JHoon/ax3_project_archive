@@ -74,6 +74,15 @@ try {
     if (url.origin !== origin) return route.abort()
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const key = url.pathname.slice(5)
+    if (
+      key === 'manage/students/' + member.id + '/delete' ||
+      key === 'manage/students/' + member.id + '/restore'
+    ) {
+      fixtures['manage/students'] = [
+        { ...member, deleted_at: key.endsWith('delete') ? Math.floor(Date.now() / 1000) : null },
+      ]
+      return route.fulfill({ status: 204 })
+    }
     if (key === 'auth/profile' && route.request().method() === 'POST') {
       const fields = route.request().postDataJSON()
       fixtures.me = { ...fixtures.me, ...fields }
@@ -263,12 +272,22 @@ try {
     await page.getByText('열기', { exact: true }).click()
     await page.locator('.metrics').waitFor()
     await check('dashboard')
-    for (const tab of ['회원 · 설정', '주제 관리', '프로젝트']) {
+    for (const tab of ['회원 관리', '주제 관리', '프로젝트']) {
       await page.locator('nav').getByText(tab, { exact: true }).click()
       await page.locator('.project-row').first().waitFor()
-      if (tab === '회원 · 설정') {
+      if (tab === '회원 관리') {
         await page.getByText('이름 변경 이력', { exact: true }).click()
         await page.getByText('이전이름 → 테스트회원').waitFor()
+        await page.getByRole('button', { name: '정보 수정', exact: true }).click()
+        await check('회원 정보 수정')
+        page.once('dialog', (dialog) => dialog.accept())
+        await page.getByRole('button', { name: '회원 삭제' }).click()
+        await page.getByRole('button', { name: /회원 휴지통.*1/ }).click()
+        await page.getByText(/복구 기한/).waitFor()
+        await check('회원 휴지통')
+        page.once('dialog', (dialog) => dialog.accept())
+        await page.getByRole('button', { name: '회원 복구' }).click()
+        await page.getByRole('button', { name: /활동 중.*1/ }).click()
       }
       await check(tab)
     }

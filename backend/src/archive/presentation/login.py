@@ -5,9 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
 from ..application.identity import DuplicateOption, IdentityService, InvalidOption
+from ..application.members import change
 from ..infrastructure.identity import google_subject
+from ..infrastructure.models import MemberEvent
 from .auth import admin, bearer
 
 router = APIRouter(tags=["students"])
@@ -51,6 +54,8 @@ class Access(BaseModel):
 
 
 class ManagedMember(Member):
+    suspended: bool
+    deleted_at: Optional[int]
     permission: Literal["member", "own", "admin", "root"]
     id: str
 
@@ -81,15 +86,20 @@ async def full_manager(access=Depends(manager)):
 async def root_manager(access=Depends(manager)):
     if access[0] != "root":
         raise HTTPException(403, "최고 관리자 권한이 필요해요.")
+    return access
 
 
 @router.put(
     "/manage/permissions/{member_id}",
-    dependencies=[Depends(root_manager)],
     status_code=204,
 )
-async def grant(member_id: str, data: Access, svc: IdentityService = Depends(identity)):
-    if not await svc.grant(member_id, data.permission):
+async def grant(
+    member_id: str,
+    data: Access,
+    svc: IdentityService = Depends(identity),
+    access=Depends(root_manager),
+):
+    if not await svc.grant(member_id, data.permission, access[1]):
         raise HTTPException(404, "회원을 찾지 못했어요.")
 
 
@@ -218,3 +228,31 @@ async def name_history(member_id: str, svc: IdentityService = Depends(identity))
     if changes is None:
         raise HTTPException(404, "회원을 찾지 못했어요.")
     return changes
+
+
+@router.post("/manage/students/{member_id}/{action}", status_code=204)
+async def manage_student(
+    member_id: str,
+    action: Literal["edit", "suspend", "resume", "delete", "restore"],
+    profile: Optional[Profile] = None,
+    access=Depends(manager),
+    svc: IdentityService = Depends(identity),
+):
+    if access[0] == "own":
+        raise HTTPException(403)
+    status = await change(svc, member_id, action, access, profile)
+    if status != 204:
+        raise HTTPException(status)
+
+
+@router.get("/manage/students/{member_id}/events", dependencies=[Depends(full_manager)])
+async def events(
+    member_id: str, response: Response, svc: IdentityService = Depends(identity)
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = await svc.db.execute(
+        select(MemberEvent.action, MemberEvent.actor, MemberEvent.created)
+        .where(MemberEvent.member == member_id)
+        .order_by(MemberEvent.id.desc())
+    )
+    return rows.mappings().all()
