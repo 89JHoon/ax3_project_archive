@@ -1,6 +1,13 @@
 from typing import Literal, Optional, Union
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    HttpUrl,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 
 class TeamMember(BaseModel):
@@ -8,6 +15,14 @@ class TeamMember(BaseModel):
     name: str = Field(min_length=1, max_length=50)
     tasks: str = Field("", max_length=500)
     leader: bool = False
+    student_id: Optional[str] = Field(None, pattern=r"^[a-f0-9]{32}$")
+
+    @model_serializer(mode="wrap")
+    def serialize_member(self, handler):
+        data = handler(self)
+        if self.student_id is None:
+            data.pop("student_id", None)
+        return data
 
     @model_validator(mode="before")
     @classmethod

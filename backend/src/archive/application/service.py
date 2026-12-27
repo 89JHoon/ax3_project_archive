@@ -1,5 +1,10 @@
 from ..domain.rules import Message, MissingProject, UnknownVisitor
 from ..infrastructure.repository import ArchiveRepository
+from .identity import digest
+
+
+class InvalidMember(Exception):
+    pass
 
 
 class InvalidTopic(Exception):
@@ -10,6 +15,17 @@ class ArchiveService:
     def __init__(self, db):
         self.db = db
         self.repo = ArchiveRepository(db)
+
+    async def roster(self):
+        return [
+            {
+                "id": digest("portfolio:" + token)[:32],
+                "name": name,
+                "track": track,
+                "hint": digest(token)[:10][-6:],
+            }
+            for token, name, track in await self.repo.roster()
+        ]
 
     async def save_topic(self, tid, fields):
         async with self.db.begin():
@@ -74,6 +90,20 @@ class ArchiveService:
             if await self.repo.topic(fields["stage"]) is None:
                 raise InvalidTopic
             details = fields.pop("details", None)
+            linked = [
+                m
+                for m in (details or {}).get("members", [])
+                if isinstance(m, dict) and m.get("student_id")
+            ]
+            if linked:
+                students = {s["id"]: s["name"] for s in await self.roster()}
+                seen = set()
+                for member in linked:
+                    key = member["student_id"]
+                    if key in seen or key not in students:
+                        raise InvalidMember
+                    seen.add(key)
+                    member["name"] = students[key]
             saved = await self.repo.save(pid, fields, details, access)
             if saved is None:
                 raise MissingProject

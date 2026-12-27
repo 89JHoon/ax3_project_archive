@@ -185,3 +185,39 @@ class DetailsTest(ArchiveCase):
         self.assertEqual(
             c.post("/manage?pid=1", headers=headers, json=data).status_code, 422
         )
+
+    def test_portfolio(self):
+        from .support import enroll
+
+        c = self.client
+        h = self.admin_headers()
+        enroll(c, "하늘")
+        self.assertEqual(c.get("/manage/roster").status_code, 403)
+        student = c.get("/manage/roster", headers=h).json()[0]
+        self.assertEqual(set(student), {"id", "name", "track", "hint"})
+        member = {"name": "다른 이름", "student_id": student["id"]}
+        entry = {
+            "title": "팀",
+            "description": "소개",
+            "stage": 1,
+            "team": 1,
+            "details": {"members": [member]},
+        }
+        for pid in (1, 2):
+            entry["team"] = pid
+            c.post(f"/manage?pid={pid}", headers=h, json=entry).raise_for_status()
+        items = c.get("/archive").json()["items"]
+        linked = [
+            i["project"]["details"]["members"][0]
+            for i in items
+            if i["project"]["id"] in (1, 2)
+        ]
+        self.assertEqual(
+            [(m["name"], m["student_id"]) for m in linked],
+            [("하늘", student["id"])] * 2,
+        )
+        for bad in ([member, member], [dict(member, student_id="0" * 32)]):
+            entry["details"]["members"] = bad
+            self.assertEqual(
+                c.post("/manage?pid=1", headers=h, json=entry).status_code, 422
+            )

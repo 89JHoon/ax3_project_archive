@@ -39,6 +39,14 @@ class ArchiveRepository:
         self.db.add(topic)
         return True
 
+    async def roster(self):
+        return await self.db.execute(
+            select(Student.visitor, Visitor.name, Student.track)
+            .join(Visitor, Visitor.token == Student.visitor)
+            .where(Student.role == "수강생")
+            .order_by(Visitor.name, Student.track)
+        )
+
     async def visitor_name(self, token):
         if not token:
             return None

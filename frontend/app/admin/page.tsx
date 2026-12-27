@@ -668,7 +668,7 @@ export default function Admin() {
                       />
                     </label>
                     <CoverField existing={p?.cover} />
-                    <TeamEditor initial={p?.details?.members} />
+                    <TeamEditor token={token} initial={p?.details?.members} />
                     <p>기술 스택과 주요 기능은 한 줄에 하나씩 입력해 주세요.</p>
                     <label>
                       기술 스택

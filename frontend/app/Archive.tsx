@@ -410,7 +410,11 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               </button>
             </div>
           </section>
-          <ProjectDetails project={current.project} />
+          <ProjectDetails
+            project={current.project}
+            projects={items.map((i) => i.project)}
+            topics={topics}
+          />
           <Discussion
             reload={() => load()}
             category={category}

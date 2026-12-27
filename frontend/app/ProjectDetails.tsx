@@ -1,5 +1,10 @@
 'use client'
 import { toTeamMember, type MemberEntry } from './teamMember'
+import Link from 'next/link'
+import { useRef } from 'react'
+import { ArrowUpRight, X } from 'lucide-react'
+import { teamLabel } from './team'
+import { projectTopic, type Topic } from './topics'
 import ProjectLinks from './ProjectLinks'
 
 export type Details = {
@@ -16,10 +21,89 @@ const examples: Record<string, string[]> = {
   Sillage: ['향수 카탈로그 탐색', '향수별 노트 비교', '취향에 맞는 향수 찾기'],
 }
 
+type Project = {
+  id: number
+  title: string
+  stage: number
+  team: number
+  team_name: string | null
+  link: string | null
+  details: Details | null
+}
+function Portfolio({
+  studentId,
+  name,
+  projects,
+  topics,
+  current,
+}: {
+  studentId: string
+  name: string
+  projects: Project[]
+  topics: Topic[]
+  current: number
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const works = projects
+    .flatMap((p) => {
+      const member = p.details?.members.map(toTeamMember).find((m) => m.student_id === studentId)
+      return member ? [{ p, member }] : []
+    })
+    .sort(
+      (a, b) =>
+        (topics.find((t) => t.id === a.p.stage)?.number ?? Infinity) -
+        (topics.find((t) => t.id === b.p.stage)?.number ?? Infinity),
+    )
+  return (
+    <>
+      <button
+        type="button"
+        className="student-link"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <strong>{name}</strong>
+        <span>참여작 {works.length}</span>
+        <ArrowUpRight size={15} />
+      </button>
+      <dialog className="student-work" ref={dialog} aria-label={name + '의 참여 프로젝트'}>
+        <button type="button" aria-label="닫기" onClick={() => dialog.current?.close()}>
+          <X size={20} />
+        </button>
+        <small>AX³　/　참여 프로젝트 {works.length}</small>
+        <h3>{name}</h3>
+        {works.map(({ p, member }) => (
+          <Link
+            key={p.id}
+            href={'/projects/' + p.id}
+            onClick={() => dialog.current?.close()}
+            aria-current={current === p.id ? 'page' : undefined}
+          >
+            <small>
+              {projectTopic(topics, p.stage)}
+              {current === p.id ? ' · 현재 보고 있는 작품' : ''}
+            </small>
+            <strong>{p.title}</strong>
+            <span>
+              {teamLabel(p)}
+              {member.leader ? ' · 팀장' : ''}
+            </span>
+            {member.tasks && <p>{member.tasks}</p>}
+          </Link>
+        ))}
+      </dialog>
+    </>
+  )
+}
+
 export default function ProjectDetails({
   project,
+  projects,
+  topics,
 }: {
-  project: { title: string; link: string | null; details?: Details | null }
+  project: Project
+  projects: Project[]
+  topics: Topic[]
 }) {
   const sample = !project.link && !project.details
   const data: Details = project.details ?? {
@@ -76,7 +160,17 @@ export default function ProjectDetails({
                 return (
                   <li key={i}>
                     <div>
-                      <strong>{member.name}</strong>
+                      {member.student_id ? (
+                        <Portfolio
+                          studentId={member.student_id}
+                          name={member.name}
+                          projects={projects}
+                          topics={topics}
+                          current={project.id}
+                        />
+                      ) : (
+                        <strong>{member.name}</strong>
+                      )}
                       {member.leader && <b>팀장</b>}
                     </div>
                     {member.tasks && <p>{member.tasks}</p>}

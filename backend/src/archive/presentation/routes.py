@@ -3,7 +3,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 
 from ..application.images import normalize_image
-from ..application.service import ArchiveService, InvalidTopic
+from ..application.service import ArchiveService, InvalidMember, InvalidTopic
 from ..infrastructure.models import CoverImage
 from .auth import issue_token
 from .login import current_visitor, full_manager, manager
@@ -63,6 +63,12 @@ async def manage(
     return await svc.manage(access)
 
 
+@router.get("/manage/roster", dependencies=[Depends(manager)])
+async def roster(response: Response, svc: ArchiveService = Depends(service)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return await svc.roster()
+
+
 @router.post("/manage", tags=["admin"])
 async def save(
     entry: Entry,
@@ -91,6 +97,10 @@ async def save(
             | {"image": image},
             access,
         )
+    except InvalidMember as exc:
+        raise HTTPException(
+            422, "중복되거나 등록되지 않은 수강생이 있어요. 팀원 선택을 확인하세요."
+        ) from exc
     except InvalidTopic as exc:
         raise HTTPException(422, "등록된 프로젝트 주제를 선택하세요.") from exc
 
