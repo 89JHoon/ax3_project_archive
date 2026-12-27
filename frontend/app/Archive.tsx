@@ -9,6 +9,8 @@ import { shuffleBanner, reconcileBanner } from './banner'
 import { useEffect, useState } from 'react'
 import {
   Users,
+  Globe,
+  Link2,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -383,34 +385,42 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               <h1>{current.project.title}</h1>
               <ProjectTeam project={current.project} />
               <p>{current.project.description}</p>
+              {current.project.link ? (
+                <a
+                  className="visit"
+                  href={current.project.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Globe aria-hidden />
+                  <span>
+                    팀 사이트 방문하기<small>{current.project.link}</small>
+                  </span>
+                  <ArrowUpRight aria-hidden />
+                  <span className="sr-only">새 탭에서 열기</span>
+                </a>
+              ) : (
+                <div className="site-empty">
+                  <Globe aria-hidden />팀 사이트 주소 미등록
+                </div>
+              )}
               <div className="actions">
-                {current.project.link ? (
-                  <a
-                    className="visit"
-                    href={current.project.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    서비스 방문 <ArrowUpRight />
-                  </a>
-                ) : (
-                  <span>예시 작품 · 배포 링크 없음</span>
-                )}
                 {like(current)}
+                <button
+                  className="share"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(location.origin + location.pathname)
+                      setNotice('링크를 복사했어요')
+                    } catch {
+                      setNotice('주소창에서 링크를 복사해 주세요')
+                    }
+                  }}
+                >
+                  <Link2 size={17} aria-hidden />
+                  {notice || '상세페이지 링크 복사'}
+                </button>
               </div>
-              <button
-                className="share"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(location.origin + location.pathname)
-                    setNotice('링크를 복사했어요')
-                  } catch {
-                    setNotice('주소창에서 링크를 복사해 주세요')
-                  }
-                }}
-              >
-                {notice || '작품 링크 복사'}
-              </button>
             </div>
           </section>
           <ProjectDetails
