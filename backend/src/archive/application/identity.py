@@ -72,6 +72,15 @@ class IdentityService:
                 return await self.repo.history(token)
         return None
 
+    async def initialize_root(self, member_id):
+        members = await self.repo.students()
+        if any(row.permission == "root" for row in members):
+            return
+        for row in members:
+            if digest(row.visitor) == member_id:
+                await self.repo.grant(row.visitor, "root")
+                return
+
     async def grant(self, member_id, permission):
         async with self.db.begin():
             for row in await self.repo.students():

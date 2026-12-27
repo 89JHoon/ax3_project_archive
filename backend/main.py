@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from src.archive.application.identity import IdentityService
 from src.archive.domain.rules import (
     EmptyMessage,
     MissingProject,
@@ -27,6 +28,9 @@ def create_app(settings: Optional[Settings] = None):
         try:
             await initialize(engine, config.seed_demo)
             app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
+            if config.initial_root_id:
+                async with app.state.sessions.begin() as db:
+                    await IdentityService(db).initialize_root(config.initial_root_id)
             yield
         finally:
             await engine.dispose()
