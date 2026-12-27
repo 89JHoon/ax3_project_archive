@@ -18,6 +18,7 @@ class Settings:
     seed_demo: bool = False
     google_client_id: str = ""
     production: bool = False
+    initial_root_id: str = field(default="", repr=False)
 
     @classmethod
     def load(cls):
@@ -64,4 +65,5 @@ class Settings:
             not url,
             env.get("GOOGLE_CLIENT_ID") or "",
             production,
+            env.get("INITIAL_ROOT_MEMBER_ID") or "",
         )
