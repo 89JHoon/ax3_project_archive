@@ -1,10 +1,24 @@
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
+
+
+class TeamMember(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+    name: str = Field(min_length=1, max_length=50)
+    tasks: str = Field("", max_length=500)
+    leader: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy_tasks(cls, values):
+        if isinstance(values, dict) and not values.get("tasks") and values.get("role"):
+            return {**values, "tasks": values["role"]}
+        return values
 
 
 class Details(BaseModel):
-    members: list[str] = Field(default_factory=list, max_length=50)
+    members: list[Union[str, TeamMember]] = Field(default_factory=list, max_length=50)
     stack: list[str] = Field(default_factory=list, max_length=50)
     features: list[str] = Field(default_factory=list, max_length=30)
     github: Optional[HttpUrl] = None

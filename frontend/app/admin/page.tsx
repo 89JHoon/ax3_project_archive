@@ -3,6 +3,10 @@ import { type Topic, projectTopic, topicLabel } from '../topics'
 import TeamAccess from './TeamAccess'
 import Dashboard from './Dashboard'
 import Moderation from './Moderation'
+import Image from 'next/image'
+import { projectLinks } from '../ProjectLinks'
+import TeamFields from './TeamFields'
+import TeamEditor from './TeamEditor'
 import CoverField from './CoverField'
 import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
@@ -19,7 +23,7 @@ function readDetails(data: FormData) {
       .filter(Boolean)
   const details = {
     notion: String(data.get('notion') ?? '').trim() || null,
-    members: lines('members'),
+    members: JSON.parse(String(data.get('members') || '[]')),
     features: lines('features'),
     stack: lines('stack'),
     github: String(data.get('github') ?? '').trim() || null,
@@ -540,7 +544,7 @@ export default function Admin() {
                     <input
                       type="search"
                       aria-label="프로젝트 검색"
-                      placeholder="프로젝트명, 팀 번호, 팀명 검색"
+                      placeholder="프로젝트명, 조 번호, 팀명 검색"
                       value={query}
                       onChange={(e) => search(e.target.value)}
                     />
@@ -648,28 +652,7 @@ export default function Admin() {
                         ))}
                       </select>
                     </label>
-                    <div className="flex gap-4">
-                      {' '}
-                      <label>
-                        팀 번호
-                        <input
-                          type="number"
-                          name="team"
-                          required
-                          min="1"
-                          defaultValue={p?.team || 1}
-                        />
-                      </label>
-                      <label>
-                        팀명 (선택)
-                        <input
-                          name="team_name"
-                          maxLength={40}
-                          placeholder="예: KANT"
-                          defaultValue={p?.team_name ?? ''}
-                        />
-                      </label>
-                    </div>
+                    <TeamFields number={p?.team} name={p?.team_name ?? ''} />
                     <label>
                       소개
                       <textarea name="description" required defaultValue={p?.description} />
@@ -685,18 +668,8 @@ export default function Admin() {
                       />
                     </label>
                     <CoverField existing={p?.cover} />
-                    <p>
-                      각 항목은 한 줄에 하나씩 입력해 주세요. 팀원은 공개에 동의한 이름만 등록해
-                      주세요.
-                    </p>
-                    <label>
-                      팀원 소개
-                      <textarea
-                        name="members"
-                        placeholder="이름 | 역할 | 담당 기능"
-                        defaultValue={p?.details?.members.join('\n')}
-                      />
-                    </label>
+                    <TeamEditor initial={p?.details?.members} />
+                    <p>기술 스택과 주요 기능은 한 줄에 하나씩 입력해 주세요.</p>
                     <label>
                       기술 스택
                       <textarea name="stack" defaultValue={p?.details?.stack.join('\n')} />
@@ -705,28 +678,24 @@ export default function Admin() {
                       주요 기능
                       <textarea name="features" defaultValue={p?.details?.features.join('\n')} />
                     </label>
-                    <label>
-                      GitHub 저장소
-                      <input
-                        name="github"
-                        type="url"
-                        placeholder="https://github.com/owner/repository"
-                        defaultValue={p?.details?.github ?? ''}
-                      />
-                    </label>
-                    <label>
-                      팀 노션 페이지
-                      <input
-                        name="notion"
-                        type="url"
-                        placeholder="https://www.notion.so/..."
-                        defaultValue={p?.details?.notion ?? ''}
-                      />
-                    </label>
-                    <p>
-                      방문자에게 공개해도 되는 링크만 입력하세요. 페이지 열람 권한은 노션에서
-                      관리해요.
-                    </p>
+                    <fieldset className="link-fields">
+                      <legend>프로젝트 링크</legend>
+                      <p>등록한 링크만 공개돼요. 노션 페이지의 열람 권한도 확인해 주세요.</p>
+                      {projectLinks.map(({ field, label, icon, placeholder }) => (
+                        <label key={field}>
+                          <span className="flex items-center gap-2">
+                            <Image src={icon} width={18} height={18} alt="" unoptimized />
+                            {label}
+                          </span>
+                          <input
+                            name={field}
+                            type="url"
+                            placeholder={placeholder}
+                            defaultValue={p?.details?.[field] ?? ''}
+                          />
+                        </label>
+                      ))}
+                    </fieldset>
                     <label>
                       <input
                         className="w-auto! mr-2!"

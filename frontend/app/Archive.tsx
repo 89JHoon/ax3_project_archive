@@ -7,7 +7,16 @@ import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
 import { shuffleBanner, reconcileBanner } from './banner'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, MessageCircle, Search, X } from 'lucide-react'
+import {
+  Users,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Heart,
+  MessageCircle,
+  Search,
+  X,
+} from 'lucide-react'
 
 import Discussion, { type Comment, type Category } from './Discussion'
 type Item = {
@@ -25,6 +34,14 @@ type Item = {
   likes: number
   liked: boolean
   comments: Comment[]
+}
+function ProjectTeam({ project }: { project: Item['project'] }) {
+  return (
+    <span className="project-team">
+      <Users aria-hidden />
+      <strong>{teamLabel(project)}</strong>
+    </span>
+  )
 }
 function Cover({ item }: { item: Item }) {
   const { cover, title } = item.project
@@ -231,11 +248,11 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <section className="spot">
               <div className="copy">
                 <small>
-                  IN FOCUS　/　{projectTopic(topics, featured.project.stage)} ·{' '}
-                  {teamLabel(featured.project)}
+                  IN FOCUS　/　{projectTopic(topics, featured.project.stage)}
                   {!featured.project.link ? ' · 예시' : ''}
                 </small>
                 <h1>{featured.project.title}</h1>
+                <ProjectTeam project={featured.project} />
                 <p>{featured.project.description}</p>
                 <Link className="discover" href={'/projects/' + featured.project.id}>
                   작품 살펴보기 <ArrowUpRight />
@@ -266,11 +283,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               {query
                 ? '검색 결과'
                 : stage
-                  ? projectTopic(topics, stage)
+                  ? '프로젝트'
                   : sort === '인기순'
                     ? '인기 프로젝트'
                     : '전체 프로젝트'}{' '}
-              <span>({visible.length})</span>
+              <span aria-live="polite" aria-atomic="true">
+                ({visible.length}
+                <span className="sr-only">개 프로젝트</span>)
+              </span>
             </h2>
             <select aria-label="정렬" value={sort} onChange={(e) => order(e.target.value)}>
               <option>최신순</option>
@@ -299,50 +319,50 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               </button>
             ))}
           </nav>
-          {selectedTopic && (
-            <div className="topic-intro">
-              {query && <strong>{topicLabel(selectedTopic)}</strong>}
-              <p>{selectedTopic.description}</p>
-            </div>
-          )}
-          <section className="gallery">
-            {visible.map((i) => {
-              const p = i.project
-              return (
-                <article key={p.id}>
-                  <Link className="project" href={'/projects/' + p.id}>
-                    <Cover item={i} />
-                    <span className="badge">{projectTopic(topics, p.stage)}</span>
-                    <span className="title">{p.title}</span>
-                    <span className="summary">{p.description}</span>
-                  </Link>
-                  <div className="stats">
-                    <b className="min-w-0 truncate" title={teamLabel(p)}>
-                      {teamLabel(p)}
-                      {!p.link && ' · 예시'}
-                    </b>
-                    {like(i)}
-                    <Link
-                      aria-label="응원, 질문, 제안 보기"
-                      href={'/projects/' + p.id + '#questions'}
-                    >
-                      <MessageCircle />
-                      {posts(i).length}
+          <div className="project-results">
+            {selectedTopic && (
+              <div className="topic-intro">
+                <strong>{topicLabel(selectedTopic)}</strong>
+                <p>{selectedTopic.description}</p>
+              </div>
+            )}
+            <section className="gallery">
+              {visible.map((i) => {
+                const p = i.project
+                return (
+                  <article key={p.id}>
+                    <Link className="project" href={'/projects/' + p.id}>
+                      <Cover item={i} />
+                      <span className="badge">{projectTopic(topics, p.stage)}</span>
+                      <span className="title">{p.title}</span>
+                      <ProjectTeam project={p} />
+                      <span className="summary">{p.description}</span>
                     </Link>
-                  </div>
-                </article>
-              )
-            })}
-          </section>
-          {!visible.length && (
-            <p>
-              {ready
-                ? stage && !query
-                  ? '아직 공개된 프로젝트가 없어요.'
-                  : '검색 결과가 없어요.'
-                : '작품을 불러오는 중…'}
-            </p>
-          )}
+                    <div className="stats">
+                      {!p.link && <b>예시 프로젝트</b>}
+                      {like(i)}
+                      <Link
+                        aria-label="응원, 질문, 제안 보기"
+                        href={'/projects/' + p.id + '#questions'}
+                      >
+                        <MessageCircle />
+                        {posts(i).length}
+                      </Link>
+                    </div>
+                  </article>
+                )
+              })}
+            </section>
+            {!visible.length && (
+              <p>
+                {ready
+                  ? stage && !query
+                    ? '아직 공개된 프로젝트가 없어요.'
+                    : '검색 결과가 없어요.'
+                  : '작품을 불러오는 중…'}
+              </p>
+            )}
+          </div>
         </>
       ) : !ready ? (
         <p>작품을 불러오는 중…</p>
@@ -356,11 +376,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           <section className="detail">
             <Cover item={current} />
             <div className="info">
-              <small>
-                AX³　 /　 {projectTopic(topics, current.project.stage)}　·　
-                {teamLabel(current.project)}
-              </small>
+              <small>AX³　 /　 {projectTopic(topics, current.project.stage)}</small>
               <h1>{current.project.title}</h1>
+              <ProjectTeam project={current.project} />
               <p>{current.project.description}</p>
               <div className="actions">
                 {current.project.link ? (

@@ -363,3 +363,70 @@
     font-size: 13px;
   }
 }
+.team-editor {
+  margin: 24px 0;
+}
+.team-editor h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.team-editor button {
+  color: #3852cd;
+  font-weight: 600;
+  min-height: 42px;
+}
+.team-editor fieldset {
+  min-width: 0;
+  padding: 12px 18px 4px;
+  border-radius: 16px;
+  background: #f5f7fb;
+  margin: 12px 0;
+}
+.team-editor fieldset .admin-line {
+  margin-bottom: 12px;
+}
+.team-editor fieldset button {
+  color: #9c3845;
+  font-size: 13px;
+}
+.member-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+}
+.member-fields label:last-child {
+  display: flex;
+  align-items: center;
+  padding-top: 12px;
+  white-space: nowrap;
+}
+.member-fields input[type='checkbox'] {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: #345ad1;
+}
+.link-fields {
+  min-width: 0;
+  margin: 22px 0;
+  padding: 0 18px 4px;
+  border-radius: 14px;
+  border: 1px solid #dde5ef;
+}
+.link-fields legend {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 0 6px;
+}
+.team-preview {
+  display: block;
+  padding: 10px 14px;
+  margin: -4px 0 20px;
+  background: #eef4ff;
+  color: #34558c;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

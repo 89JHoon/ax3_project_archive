@@ -11,6 +11,8 @@ const member = {
 }
 const topics = [
   { id: 1, number: 1, title: 'AI 프론트엔드', description: '주제 소개' },
+  { id: 2, number: 2, title: 'AI 백엔드', description: '백엔드 소개' },
+  { id: 3, number: 3, title: 'RAG Agent 프로젝트', description: 'RAG 소개' },
   { id: 6, number: null, title: 'AI Kaggle 프로젝트', description: '특별 프로젝트' },
 ]
 const projects = [1, 2].map((id) => ({
@@ -20,7 +22,7 @@ const projects = [1, 2].map((id) => ({
   cover: '0',
   team: 2,
   team_name: '프로젝트팀',
-  stage: 1,
+  stage: id,
   published: true,
   deleted: false,
   details: null,
@@ -71,6 +73,18 @@ try {
   })
   let issues = []
   for (const width of [320, 375, 430, 768]) {
+    const github = width === 375 || width === 768 ? 'https://github.com/example/demo' : null
+    const notion = width === 430 || width === 768 ? 'https://team.notion.site/demo' : null
+    projects[0].details = {
+      members: ['김수아 | 디자인 | 홈 화면'],
+      features: [],
+      stack: [],
+      github,
+      notion,
+    }
+    projects[0].team_name =
+      width === 320 ? '긴팀명'.repeat(13) : width === 375 ? null : '프로젝트팀'
+    const expectedTeam = projects[0].team_name ? '2조(B조)_ ' + projects[0].team_name : '2조(B조)'
     await page.setViewportSize({ width, height: 820 })
     async function check(name) {
       const problems = await page.evaluate(() => {
@@ -81,7 +95,7 @@ try {
         if (a && b && a.right > b.left && a.bottom > b.top && a.top < b.bottom)
           errors.push('banner overlap')
         for (const el of document.querySelectorAll(
-          '.admin-panel,.composer,.conversation,.detail,.my-profile,.spot,.sectionTitle,.admin-line,.post-types,.filters',
+          '.admin-panel,.composer,.conversation,.detail,.my-profile,.spot,.sectionTitle,.admin-line,.post-types,.filters,.roster li,.team-editor fieldset',
         )) {
           if (el.scrollWidth > el.clientWidth + 2) errors.push(el.className)
         }
@@ -99,6 +113,68 @@ try {
     ]) {
       await page.goto(origin + path)
       await page.locator(selector).first().waitFor()
+      if (path === '/') {
+        assert.equal(await page.locator('.gallery .project-team').first().innerText(), expectedTeam)
+        const nav = page.locator('.topic-tabs')
+        await nav.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        const top = await nav.evaluate((el) => el.getBoundingClientRect().top)
+        const banner = await page.locator('.discover').getAttribute('href')
+        for (const [label, count] of [
+          ['1차', 1],
+          ['2차', 1],
+          ['3차', 0],
+          ['전체', 2],
+        ]) {
+          await nav.getByRole('button', { name: label, exact: true }).click()
+          assert.equal(page.url(), origin + '/')
+          assert.equal(await page.locator('.discover').getAttribute('href'), banner)
+          assert.equal(await page.locator('.gallery article').count(), count)
+          assert.ok(
+            Math.abs((await nav.evaluate((el) => el.getBoundingClientRect().top)) - top) < 2,
+          )
+          if (count === 1)
+            assert.equal(
+              await page.locator('.gallery .project').getAttribute('href'),
+              '/projects/' + label[0],
+            )
+        }
+        const search = page.getByRole('searchbox', { name: '검색' })
+        await nav.getByRole('button', { name: '2차', exact: true }).click()
+        await search.focus()
+        const before = await page
+          .locator('.topic-tabs')
+          .evaluate((el) => el.getBoundingClientRect().top)
+        for (const [word, count] of [
+          ['2조', 1],
+          ['없는프로젝트', 0],
+          ['', 1],
+        ]) {
+          await search.fill(word)
+          assert.equal(page.url(), origin + '/')
+          assert.equal(await page.locator('.discover').getAttribute('href'), banner)
+          assert.equal(await page.locator('.gallery article').count(), count)
+          assert.ok(
+            Math.abs((await nav.evaluate((el) => el.getBoundingClientRect().top)) - before) < 2,
+          )
+        }
+      }
+      if (path === '/projects/1') {
+        assert.equal(await page.locator('.detail .project-team').innerText(), expectedTeam)
+        const expected = [github, notion].filter(Boolean)
+        assert.equal(await page.locator('.project-links').count(), Number(expected.length > 0))
+        assert.deepEqual(
+          await page.locator('.project-links a').evaluateAll((links) => links.map((a) => a.href)),
+          expected,
+        )
+        assert.equal(await page.locator('.roster a').count(), 0)
+        assert.equal(await page.locator('.tech ~ .project-links a').count(), expected.length)
+        if (width === 768) {
+          const buttons = await page
+            .locator('.project-links a')
+            .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top))
+          assert.equal(buttons[0], buttons[1])
+        }
+      }
       await check(path)
     }
     await page.locator('summary').first().click()
@@ -113,6 +189,16 @@ try {
     }
     await page.getByText('프로젝트 등록', { exact: true }).first().click()
     await page.locator('.admin-editor').waitFor()
+    await page.getByRole('button', { name: '팀원 추가' }).click()
+    await page.getByPlaceholder('김민지').fill('민지')
+    await page.getByLabel('팀장', { exact: true }).check()
+    await page.getByLabel('담당 기능').fill('검색 구현')
+    const team = JSON.parse(await page.locator('input[name=members]').inputValue())
+    assert.equal(team[0].leader, true)
+    assert.deepEqual(team[0], { name: '민지', leader: true, tasks: '검색 구현' })
+    assert.equal(await page.locator('.link-fields input[type=url]').count(), 2)
+    await page.locator('input[name=team_name]').fill('KANT')
+    assert.equal(await page.locator('.team-preview').innerText(), '1조(A조)_ KANT')
     await check('editor')
     console.log(width, 'checked')
   }
