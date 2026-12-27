@@ -42,11 +42,26 @@ class PostgresTest(unittest.TestCase):
             client.post(
                 url, json={"body": "응원합니다", "category": "cheer"}
             ).raise_for_status()
+            client.post(
+                "/auth/profile",
+                json={"track": "AX3", "role": "수강생", "name": f"테스터{pid}"},
+            ).raise_for_status()
+            code = client.get("/auth/profile").json()["memberCode"]
+            uid = next(
+                m["id"]
+                for m in client.get("/manage/students", headers=auth).json()
+                if m["id"].startswith(code)
+            )
+            changes = client.get(
+                f"/manage/students/{uid}/name-history", headers=auth
+            ).json()
+            self.assertEqual(changes[0]["current"], f"테스터{pid}")
             item = next(
                 i
                 for i in client.get("/archive").json()["items"]
                 if i["project"]["id"] == pid
             )
+            self.assertEqual(item["comments"][0]["name"], f"테스터{pid}")
             self.assertTrue(item["liked"])
             self.assertEqual(item["comments"][0]["category"], "cheer")
             self.assertEqual(item["project"]["details"]["stack"], ["FastAPI"])

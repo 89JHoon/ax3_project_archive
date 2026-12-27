@@ -56,6 +56,63 @@ type Member = {
   permission: keyof typeof labels
   id: string
 }
+type Change = { previous: string; current: string; changed_at: number }
+
+function NameHistory({ member, token }: { member: Member; token: string }) {
+  const [changes, setChanges] = useState<Change[] | null>(null)
+  const [error, setError] = useState(false)
+  return (
+    <details
+      className="name-history"
+      onToggle={async (e) => {
+        if (!e.currentTarget.open) return
+        setError(false)
+        setChanges(null)
+        try {
+          const res = await fetch('/api/manage/students/' + member.id + '/name-history', {
+            headers: managementHeaders(token),
+            cache: 'no-store',
+          })
+          if (!res.ok) throw Error()
+          setChanges(await res.json())
+        } catch {
+          setError(true)
+        }
+      }}
+    >
+      <summary aria-label={member.name + ' 이름 변경 이력'}>이름 변경 이력</summary>
+      {error ? (
+        <p role="alert">이력을 불러오지 못했어요. 다시 열어 주세요.</p>
+      ) : !changes ? (
+        <p role="status">불러오는 중…</p>
+      ) : !changes.length ? (
+        <p>변경 이력이 없어요.</p>
+      ) : (
+        <ol>
+          {changes.map((change, i) => {
+            const when = new Date(change.changed_at * 1000)
+            return (
+              <li key={i}>
+                <time dateTime={when.toISOString()}>
+                  {when.toLocaleString('ko-KR', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: 'Asia/Seoul',
+                  })}{' '}
+                  KST
+                </time>
+                <span>
+                  {change.previous} → {change.current}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </details>
+  )
+}
+
 function managementHeaders(token: string): Record<string, string> {
   return {
     'Content-Type': 'application/json',
@@ -447,6 +504,7 @@ export default function Admin() {
                               {m.track} · {m.role || '구분 미선택'}
                             </p>
                             <code>{m.id.slice(0, 10)}</code>
+                            <NameHistory member={m} token={token} />
                           </div>
                           {scope === 'root' ? (
                             <select

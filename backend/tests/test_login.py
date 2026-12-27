@@ -146,3 +146,68 @@ class LoginTests(ArchiveCase):
             c.request("DELETE", path, json=last, headers=headers).status_code, 409
         )
         c.post(path, json=data, headers=headers).raise_for_status()
+
+    def test_name_history_and_linked_identity(self):
+        c = self.client
+        h = self.admin_headers()
+        google_login(c, "name-owner")
+        form = {"name": "이전", "role": "수강생", "track": "AX3"}
+        c.post("/auth/profile", json=form).raise_for_status()
+        code = c.get("/auth/profile").json()["memberCode"]
+        uid = c.get("/manage/students", headers=h).json()[0]["id"]
+        path = f"/manage/students/{uid}/name-history"
+        self.assertEqual(c.get(path, headers=h).json(), [])
+        self.assertEqual(self.other().get(path).status_code, 403)
+        self.assertEqual(c.get(path).status_code, 403)
+        sid = c.get("/manage/roster", headers=h).json()[0]["id"]
+        entry = {
+            "title": "프로젝트",
+            "description": "소개",
+            "stage": 1,
+            "team": 1,
+            "details": {
+                "members": [{"name": "이전", "student_id": sid}, {"name": "이전"}]
+            },
+        }
+        c.post("/manage?pid=1", json=entry, headers=h).raise_for_status()
+        for payload in [
+            {"like": True},
+            {"body": "질문"},
+            {"body": "답글", "parent": 1},
+        ]:
+            c.post("/participate/1", json=payload).raise_for_status()
+
+        def grant(level):
+            c.put(
+                "/manage/permissions/" + uid, headers=h, json={"permission": level}
+            ).raise_for_status()
+
+        grant("own")
+        for name in ["   ", "가" * 25]:
+            self.assertEqual(
+                c.post("/auth/profile", json={**form, "name": name}).status_code, 422
+            )
+        for name in [" 중간 ", "최종", "최종"]:
+            c.post("/auth/profile", json={**form, "name": name}).raise_for_status()
+        self.assertEqual(c.get(path).status_code, 403)
+        self.assertEqual(c.get("/auth/profile").json()["memberCode"], code)
+        archive = c.get("/archive").json()
+        self.assertEqual(archive["permission"], "own")
+        item = next(i for i in archive["items"] if i["project"]["id"] == 1)
+        self.assertTrue(item["liked"])
+        members = item["project"]["details"]["members"]
+        self.assertEqual(members[0]["student_id"], sid)
+        self.assertEqual([m["name"] for m in members], ["최종", "이전"])
+        self.assertEqual([m["name"] for m in item["comments"]], ["최종", "최종"])
+        self.assertNotIn("중간", self.other().get("/archive").text)
+        self.assertNotIn("중간", c.get("/auth/profile").text)
+        grant("admin")
+        res = c.get(path)
+        self.assertIn("no-store", res.headers["cache-control"])
+        self.assertEqual(res.json(), c.get(path, headers=h).json())
+        self.assertEqual(
+            [(r["previous"], r["current"]) for r in res.json()],
+            [("중간", "최종"), ("이전", "중간")],
+        )
+        grant("member")
+        self.assertEqual(c.get(path).status_code, 403)

@@ -47,6 +47,11 @@ class ArchiveRepository:
             .order_by(Visitor.name, Student.track)
         )
 
+    async def student_names(self):
+        return await self.db.execute(
+            select(Student.visitor, Visitor.name).join(Visitor)
+        )
+
     async def visitor_name(self, token):
         if not token:
             return None

@@ -128,7 +128,7 @@ export default function Login({ done }: { done: () => void }) {
               <code>{profile.memberCode}</code>
             </details>
           )}
-          <p>새 글과 댓글에는 작성 당시의 트랙명, 이름, 구분이 공개돼요.</p>
+          <p>댓글에는 현재 이름과 작성 당시의 트랙·구분이 공개돼요.</p>
           <label>
             교육 트랙
             <select name="track" required defaultValue={saved?.track ?? ''}>
@@ -166,9 +166,15 @@ export default function Login({ done }: { done: () => void }) {
               autoComplete="name"
               placeholder="이름을 입력해 주세요"
               defaultValue={saved?.name}
-              readOnly={!!saved}
+              pattern=".*\S.*"
             />
           </label>
+          {saved && (
+            <p className="text-sm text-slate-600">
+              이름을 바꾸면 이전 댓글과 답글, 계정에 연결된 팀원 소개에도 반영돼요. 변경 이력은 전체
+              관리자만 볼 수 있어요.
+            </p>
+          )}
           <button disabled={busy} className="solid">
             {saved?.role ? '변경 사항 저장' : '저장하고 시작하기'}
           </button>
