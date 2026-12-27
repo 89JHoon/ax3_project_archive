@@ -10,7 +10,7 @@ class LoginTests(ArchiveCase):
         c.cookies.set("ax", "legacy")
         for data in [{"name": "fake", "like": True}, {"name": "fake", "body": "test"}]:
             self.assertEqual(c.post("/participate/1", json=data).status_code, 401)
-        profile = {"track": "AX Agentic AI 3기", "role": "수강생", "name": "민수"}
+        profile = {"track": "AX3", "role": "수강생", "name": "민수"}
         self.assertEqual(c.post("/auth/profile", json=profile).status_code, 401)
         self.assertFalse(google_login(c, "unique-account"))
         self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 401)
@@ -34,7 +34,7 @@ class LoginTests(ArchiveCase):
         post = next(item for item in public["items"] if item["project"]["id"] == 1)[
             "comments"
         ][0]
-        self.assertEqual((post["track"], post["name"]), ("AX Agentic AI 3기", "민수"))
+        self.assertEqual((post["track"], post["name"]), ("AX3", "민수"))
         self.assertIsNone(public["role"])
         self.assertEqual(post["role"], "수강생")
         c.post("/auth/profile", json={**profile, "role": "튜터"}).raise_for_status()
@@ -118,7 +118,30 @@ class LoginTests(ArchiveCase):
         new = self.other()
         google_login(new, "new")
         self.assertEqual(new.post("/auth/profile", json=profile).status_code, 422)
-        last = {"kind": "track", "label": "AX Agentic AI 3기"}
+        tracks = c.get("/auth/profile").json()["options"]["track"]
+        self.assertEqual(
+            tracks,
+            [
+                "AX1",
+                "AX2",
+                "AX3",
+                "AX4",
+                "PD1",
+                "DS1",
+                "DS2",
+                "LLM1",
+                "LLM2",
+                "PA1",
+                "PA2",
+                "PA3",
+                "운영진",
+            ],
+        )
+        for track in tracks[1:]:
+            c.request(
+                "DELETE", path, json={"kind": "track", "label": track}, headers=headers
+            ).raise_for_status()
+        last = {"kind": "track", "label": tracks[0]}
         self.assertEqual(
             c.request("DELETE", path, json=last, headers=headers).status_code, 409
         )

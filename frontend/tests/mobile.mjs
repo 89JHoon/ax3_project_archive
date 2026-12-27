@@ -220,6 +220,24 @@ try {
     await check('editor')
     console.log(width, 'checked')
   }
+  fixtures.archive.items = Array.from({ length: 19 }, (_, i) => ({
+    ...items[0],
+    project: { ...projects[0], id: i + 1, title: '작품 ' + (i + 1) },
+  }))
+  await page.goto(origin)
+  const link = page.locator('.discover')
+  await link.waitFor()
+  assert.equal(await page.locator('.gallery article').count(), 19)
+  const order = []
+  for (let i = 1; i <= 5; i++) {
+    assert.match(await page.locator('.pager').innerText(), new RegExp('0' + i + ' / 05'))
+    order.push(await link.getAttribute('href'))
+    await page.getByRole('button', { name: '다음 작품' }).click()
+  }
+  assert.equal(new Set(order).size, 5)
+  assert.equal(await link.getAttribute('href'), order[0])
+  await page.getByRole('button', { name: '이전 작품' }).click()
+  assert.equal(await link.getAttribute('href'), order[4])
   assert.deepEqual(issues, [])
 } finally {
   await browser.close()

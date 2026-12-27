@@ -4,6 +4,22 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from .models import Base, ProfileOption, Project, Topic
 
+DEFAULT_TRACKS = (
+    "AX1",
+    "AX2",
+    "AX3",
+    "AX4",
+    "PD1",
+    "DS1",
+    "DS2",
+    "LLM1",
+    "LLM2",
+    "PA1",
+    "PA2",
+    "PA3",
+    "운영진",
+)
+
 
 def build_engine(url):
     parsed = make_url(url)
@@ -91,13 +107,31 @@ def ensure_schema(connection):
         col["name"] for col in inspect(connection).get_columns("students")
     }:
         connection.execute(text("ALTER TABLE students ADD COLUMN role VARCHAR(80)"))
-    if connection.scalar(select(ProfileOption.id).limit(1)) is None:
-        for kind, label in [
-            ("track", "AX Agentic AI 3기"),
-            ("role", "매니저"),
-            ("role", "튜터"),
-            ("role", "수강생"),
-        ]:
+    tracks = connection.scalars(
+        select(ProfileOption.label).where(ProfileOption.kind == "track")
+    ).all()
+    # Only replace the untouched legacy list. Profiles and comment snapshots keep their labels.
+    if tracks == ["AX Agentic AI 3기"]:
+        connection.execute(
+            ProfileOption.__table__.delete().where(
+                ProfileOption.kind == "track",
+                ProfileOption.label == "AX Agentic AI 3기",
+            )
+        )
+        tracks = []
+    for kind, labels in [
+        ("track", DEFAULT_TRACKS if not tracks else ()),
+        (
+            "role",
+            ("매니저", "튜터", "수강생")
+            if connection.scalar(
+                select(ProfileOption.id).where(ProfileOption.kind == "role").limit(1)
+            )
+            is None
+            else (),
+        ),
+    ]:
+        for label in labels:
             connection.execute(
                 ProfileOption.__table__.insert().values(
                     kind=kind, label=label, unique_key=kind + ":" + label.casefold()
