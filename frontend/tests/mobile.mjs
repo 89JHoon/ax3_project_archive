@@ -87,6 +87,8 @@ try {
   })
   let issues = []
   for (const width of [320, 375, 430, 768]) {
+    const site = width === 430 ? null : 'https://demo.example.org/' + 'a'.repeat(45)
+    projects[0].link = site
     const github = width === 375 || width === 768 ? 'https://github.com/example/demo' : null
     const notion = width === 430 || width === 768 ? 'https://team.notion.site/demo' : null
     projects[0].details = {
@@ -207,6 +209,19 @@ try {
       }
       if (path === '/projects/1') {
         assert.equal(await page.locator('.detail .project-team').innerText(), expectedTeam)
+        const visit = page.locator('.detail .visit')
+        if (site) {
+          assert.equal(await visit.getAttribute('href'), site)
+          assert.equal(await visit.getAttribute('target'), '_blank')
+          assert.equal(await visit.locator('small').innerText(), site)
+          assert.ok(
+            (await visit.boundingBox()).y + (await visit.boundingBox()).height <=
+              (await page.locator('.actions').boundingBox()).y,
+          )
+        } else {
+          assert.equal(await visit.count(), 0)
+          assert.equal(await page.locator('.site-empty').count(), 1)
+        }
         const expected = [github, notion].filter(Boolean)
         assert.equal(await page.locator('.project-links').count(), 1)
         assert.equal(

@@ -422,8 +422,7 @@ h3 {
 .poster,
 .discover,
 .stats a,
-.actions,
-.actions a {
+.actions {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -462,38 +461,65 @@ h3 {
   white-space: pre-wrap;
   word-break: keep-all;
 }
-.actions {
-  margin-top: 30px;
-  gap: 14px;
-  flex-wrap: wrap;
-  font-size: 14px;
-}
-.actions button,
-.visit {
-  border: 1px solid #8395ae;
-  padding: 12px 18px;
-  border-radius: 32px;
+.visit,
+.site-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 16px;
 }
 .visit {
   background: #bfdeff;
   color: #101d33;
-  font-weight: 700;
+  font-weight: 750;
+}
+.visit:hover,
+.visit:focus-visible {
+  background: #e0efff;
+  color: #101d33;
+}
+.visit svg {
+  flex: none;
+}
+.visit > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.visit small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #304968;
+  overflow-wrap: anywhere;
+}
+.site-empty {
+  border: 1px dashed #61738d;
+  font-size: 14px;
+  color: #bfcee3;
+}
+.actions {
+  padding-top: 14px;
+  margin-top: 20px;
+  border-top: 1px solid #ffffff26;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.actions button {
+  min-height: 44px;
+  min-width: 44px;
 }
 .actions button.red {
   color: #ffa7bb;
 }
-.actions span,
-.share {
+.actions .share {
   color: #bfdeff;
   font-size: 13px;
 }
-.share {
-  margin-top: 20px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.share:hover,
-.actions button:hover {
+.actions .share:hover {
   color: white;
 }
 .discussion {
