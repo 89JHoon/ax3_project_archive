@@ -88,6 +88,8 @@ try {
   let issues = []
   for (const width of [320, 375, 430, 768]) {
     const site = width === 430 ? null : 'https://demo.example.org/' + 'a'.repeat(45)
+    items[0].liked = width === 375 || width === 768
+    items[0].likes = items[0].liked ? 1234 : 0
     projects[0].link = site
     const github = width === 375 || width === 768 ? 'https://github.com/example/demo' : null
     const notion = width === 430 || width === 768 ? 'https://team.notion.site/demo' : null
@@ -209,6 +211,11 @@ try {
       }
       if (path === '/projects/1') {
         assert.equal(await page.locator('.detail .project-team').innerText(), expectedTeam)
+        const heart = page.locator('.actions button[aria-pressed]')
+        assert.equal(await heart.getAttribute('aria-pressed'), String(items[0].liked))
+        assert.equal(await heart.locator('span').innerText(), items[0].liked ? '1,234' : '0')
+        if (process.env.LIKE_PREVIEW && [375, 430].includes(width))
+          await page.locator('.actions').screenshot({ path: '/private/tmp/like-' + width + '.png' })
         const visit = page.locator('.detail .visit')
         if (site) {
           assert.equal(await visit.getAttribute('href'), site)

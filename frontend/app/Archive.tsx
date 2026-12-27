@@ -175,16 +175,23 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
         .includes(query.trim().toLowerCase()),
   )
   if (sort === '인기순') visible.sort((a, b) => b.likes - a.likes)
-  function like(i: Item) {
+  function like(i: Item, detail = false) {
     return (
       <button
         disabled={busy}
         className={i.liked ? 'red' : ''}
-        aria-label="좋아요"
+        aria-label={detail ? `좋아요 ${i.likes}개` : '좋아요'}
         aria-pressed={i.liked}
         onClick={() => act(i.project.id, true)}
       >
-        <Heart fill={i.liked ? 'currentColor' : 'none'} /> {i.likes}
+        <Heart fill={i.liked ? 'currentColor' : 'none'} />{' '}
+        {detail ? (
+          <>
+            좋아요 <span>{i.likes.toLocaleString('ko-KR')}</span>
+          </>
+        ) : (
+          i.likes
+        )}
       </button>
     )
   }
@@ -405,7 +412,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                 </div>
               )}
               <div className="actions">
-                {like(current)}
+                {like(current, true)}
                 <button
                   className="share"
                   onClick={async () => {

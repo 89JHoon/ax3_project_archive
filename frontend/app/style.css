@@ -512,8 +512,52 @@ h3 {
   min-height: 44px;
   min-width: 44px;
 }
-.actions button.red {
-  color: #ffa7bb;
+.actions button[aria-pressed] {
+  gap: 8px;
+  padding: 9px 12px 9px 16px;
+  border: 1px solid #ff91af80;
+  border-radius: 999px;
+  background: #ff67911a;
+  color: #ffe4ed;
+  font-weight: 700;
+  transition:
+    background 160ms,
+    border-color 160ms;
+}
+.actions button[aria-pressed] svg {
+  width: 20px;
+  height: 20px;
+  color: #ff91af;
+  stroke-width: 2;
+}
+.actions button[aria-pressed] span {
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: #ff91af26;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.actions button[aria-pressed]:hover {
+  border-color: #ff91af;
+  background: #ff679132;
+}
+.actions button[aria-pressed='true'] {
+  background: #ffabc2;
+  color: #53132f;
+}
+.actions button[aria-pressed='true'] svg {
+  color: #ac1040;
+}
+.actions button[aria-pressed='true'] span {
+  background: #ffffff70;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actions button[aria-pressed]:active svg {
+    transform: scale(0.82);
+  }
+  .actions button[aria-pressed] svg {
+    transition: transform 180ms cubic-bezier(0.2, 2, 0.4, 1);
+  }
 }
 .actions .share {
   color: #bfdeff;
