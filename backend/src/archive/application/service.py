@@ -33,9 +33,26 @@ class ArchiveService:
                 return None
         return await self.repo.topics()
 
+    async def projects_with_names(self, **filters):
+        projects = await self.repo.projects(**filters)
+        linked = [
+            m
+            for project in projects.values()
+            for m in (project["details"] or {}).get("members", [])
+            if isinstance(m, dict) and m.get("student_id")
+        ]
+        if linked:
+            names = {
+                digest("portfolio:" + token)[:32]: name
+                for token, name in await self.repo.student_names()
+            }
+            for member in linked:
+                member["name"] = names.get(member["student_id"], member["name"])
+        return projects
+
     async def archive(self, token):
         name = await self.repo.visitor_name(token)
-        projects = await self.repo.projects()
+        projects = await self.projects_with_names()
         items = {
             pid: {"project": p, "likes": 0, "liked": False, "comments": []}
             for pid, p in projects.items()
@@ -69,7 +86,7 @@ class ArchiveService:
         }
 
     async def manage(self, access):
-        projects = await self.repo.projects(
+        projects = await self.projects_with_names(
             public=False, owner=access[1] if access[0] == "own" else None
         )
         items = {pid: {"project": p, "names": []} for pid, p in projects.items()}

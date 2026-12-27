@@ -439,3 +439,32 @@
   text-overflow: ellipsis;
   font-weight: 400;
 }
+.name-history {
+  font-size: 13px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.name-history summary {
+  color: #3451be;
+  cursor: pointer;
+  font-weight: 600;
+}
+.name-history ol {
+  max-height: 230px;
+  overflow: auto;
+  margin-top: 8px;
+  background: #f5f7fb;
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.name-history li {
+  padding: 10px 0;
+}
+.name-history li + li {
+  border-top: 1px solid #dee5ef;
+}
+.name-history time {
+  display: block;
+  color: #53627a;
+  font-size: 12px;
+}

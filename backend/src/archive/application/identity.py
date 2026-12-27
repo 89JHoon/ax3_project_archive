@@ -66,6 +66,12 @@ class IdentityService:
             data["id"] = digest(data.pop("visitor"))
             yield data
 
+    async def name_history(self, member_id):
+        for token in await self.repo.student_tokens():
+            if digest(token) == member_id:
+                return await self.repo.history(token)
+        return None
+
     async def grant(self, member_id, permission):
         async with self.db.begin():
             for row in await self.repo.students():
@@ -89,6 +95,7 @@ class IdentityService:
         return await self.repo.options()
 
     async def complete(self, cookie, name, track, role):
+        profile = None
         try:
             async with self.db.begin():
                 subject = await self.repo.subject(digest(cookie), int(time()))
@@ -105,6 +112,7 @@ class IdentityService:
                 ):
                     raise InvalidOption
                 if profile:
+                    await self.repo.rename(profile.visitor, name, int(time()))
                     profile.track = track
                     profile.role = role
                 else:
@@ -112,7 +120,7 @@ class IdentityService:
                         subject, token_urlsafe(32), name, track, role
                     )
         except IntegrityError:
-            if not await self.repo.profile(subject):
+            if profile is not None or not await self.repo.profile(subject):
                 raise
             await self.db.rollback()
         return await self.login(subject, cookie)

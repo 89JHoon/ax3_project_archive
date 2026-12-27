@@ -192,3 +192,21 @@ async def logout(
 async def students(response: Response, svc: IdentityService = Depends(identity)):
     response.headers["Cache-Control"] = "no-store"
     return [member async for member in svc.members()]
+
+
+class NameChangeView(BaseModel):
+    previous: str
+    current: str
+    changed_at: int
+
+
+@router.get(
+    "/manage/students/{member_id}/name-history",
+    dependencies=[Depends(full_manager)],
+    response_model=list[NameChangeView],
+)
+async def name_history(member_id: str, svc: IdentityService = Depends(identity)):
+    changes = await svc.name_history(member_id)
+    if changes is None:
+        raise HTTPException(404, "회원을 찾지 못했어요.")
+    return changes

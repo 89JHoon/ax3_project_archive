@@ -99,3 +99,12 @@ class Notification(Base):
     recipient = Column(ForeignKey("visitors.token"), primary_key=True)
     comment = Column(ForeignKey("comments.id"), primary_key=True)
     seen = Column(Boolean, nullable=False, default=False)
+
+
+class NameChange(Base):
+    __tablename__ = "name_changes"
+    id = Column(Integer, primary_key=True)
+    visitor = Column(ForeignKey("visitors.token"), nullable=False, index=True)
+    previous = Column(String, nullable=False)
+    current = Column(String, nullable=False)
+    changed_at = Column(Integer, nullable=False)

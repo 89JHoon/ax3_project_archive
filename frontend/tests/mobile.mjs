@@ -48,6 +48,9 @@ const fixtures = {
   'admin/token': { access_token: 'fixture' },
   manage: items.map(({ project }) => ({ project, names: [] })),
   'manage/students': [member],
+  ['manage/students/' + member.id + '/name-history']: [
+    { previous: '이전이름', current: member.name, changed_at: 1780000000 },
+  ],
   'manage/dashboard': {
     members: 1,
     projects: projects.map((p) => ({ ...p, likes: 2, comments: 3 })),
@@ -122,6 +125,10 @@ try {
     ]) {
       await page.goto(origin + path)
       await page.locator(selector).first().waitFor()
+      if (path === '/login') {
+        await page.getByPlaceholder('이름을 입력해 주세요').fill('새이름')
+        assert.equal(await page.locator('input[name=name]').inputValue(), '새이름')
+      }
       if (path === '/') {
         assert.equal(await page.locator('.gallery .project-team').first().innerText(), expectedTeam)
         const nav = page.locator('.topic-tabs')
@@ -201,6 +208,10 @@ try {
     for (const tab of ['회원 · 설정', '주제 관리', '프로젝트']) {
       await page.locator('nav').getByText(tab, { exact: true }).click()
       await page.locator('.project-row').first().waitFor()
+      if (tab === '회원 · 설정') {
+        await page.getByText('이름 변경 이력', { exact: true }).click()
+        await page.getByText('이전이름 → 테스트회원').waitFor()
+      }
       await check(tab)
     }
     await page.getByText('프로젝트 등록', { exact: true }).first().click()

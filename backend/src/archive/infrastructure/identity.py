@@ -2,7 +2,7 @@ from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_oauth2_token
 from sqlalchemy import delete, select, update
 
-from .models import LoginSession, ProfileOption, Student, Visitor
+from .models import LoginSession, NameChange, ProfileOption, Student, Visitor
 
 
 def google_subject(credential, client_id, nonce):
@@ -75,6 +75,30 @@ class IdentityRepository:
         return await self.db.scalar(
             select(Visitor.name).where(Visitor.token == visitor)
         )
+
+    async def rename(self, visitor, name, changed_at):
+        account = await self.db.get(Visitor, visitor, with_for_update=True)
+        if account.name != name:
+            self.db.add(
+                NameChange(
+                    visitor=visitor,
+                    previous=account.name,
+                    current=name,
+                    changed_at=changed_at,
+                )
+            )
+            account.name = name
+
+    async def history(self, visitor):
+        rows = await self.db.execute(
+            select(NameChange.previous, NameChange.current, NameChange.changed_at)
+            .where(NameChange.visitor == visitor)
+            .order_by(NameChange.id.desc())
+        )
+        return rows.mappings().all()
+
+    async def student_tokens(self):
+        return await self.db.scalars(select(Student.visitor))
 
     async def students(self):
         return (
