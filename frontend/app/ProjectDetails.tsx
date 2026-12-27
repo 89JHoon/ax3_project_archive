@@ -1,8 +1,9 @@
 'use client'
-import { ArrowUpRight } from 'lucide-react'
+import { toTeamMember, type MemberEntry } from './teamMember'
+import ProjectLinks from './ProjectLinks'
 
 export type Details = {
-  members: string[]
+  members: MemberEntry[]
   stack: string[]
   features: string[]
   github: string | null
@@ -21,13 +22,22 @@ export default function ProjectDetails({
   project: { title: string; link: string | null; details?: Details | null }
 }) {
   const sample = !project.link && !project.details
-  const data = project.details ?? {
+  const data: Details = project.details ?? {
     members: sample
-      ? ['팀원 A | 서비스 기획 · 디자인', '팀원 B | 프론트엔드', '팀원 C | 백엔드']
+      ? [
+          {
+            name: '김하늘',
+            tasks: '사용자 흐름 설계와 화면 디자인',
+            leader: true,
+          },
+          { name: '이지우', tasks: '반응형 화면 구현과 API 연동' },
+          { name: '박도윤', tasks: '데이터 모델 설계와 서버 API 개발' },
+        ]
       : [],
     stack: sample ? ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL'] : [],
     features: sample ? (examples[project.title] ?? []) : [],
     github: null,
+    notion: null,
   }
   return (
     <div className="portfolio">
@@ -51,35 +61,29 @@ export default function ProjectDetails({
             ))}
           </div>
           {!data.stack.length && <p>기술 스택 등록 전이에요.</p>}
+          <ProjectLinks links={data} />
         </section>
-        <section className="people">
-          <h2>팀원 소개</h2>
-          {data.members.map((member, i) => {
-            const [name, ...role] = member.split('|')
-            return (
-              <div key={i} className="member">
-                <span aria-hidden>{name.trim().slice(0, 1)}</span>
-                <div>
-                  <strong>{name}</strong>
-                  <p>{role.join(' · ')}</p>
-                </div>
-              </div>
-            )
-          })}
-          {!data.members.length && <p>팀원 정보 등록 전이에요.</p>}
-          {data.github ? (
-            <a className="repo" target="_blank" rel="noopener noreferrer" href={data.github}>
-              GitHub 저장소 보기 <ArrowUpRight />
-            </a>
+        <section className="roster">
+          <h2>
+            팀원 소개 <span>{data.members.length}명</span>
+          </h2>
+          {data.members.length === 0 ? (
+            <p>아직 등록된 팀원 소개가 없어요.</p>
           ) : (
-            <p className="repo">GitHub 링크 미등록</p>
-          )}
-          {data.notion ? (
-            <a className="repo" target="_blank" rel="noopener noreferrer" href={data.notion}>
-              팀 노션 보기 <ArrowUpRight />
-            </a>
-          ) : (
-            <p className="repo">팀 노션 링크 미등록</p>
+            <ul>
+              {data.members.map((entry, i) => {
+                const member = toTeamMember(entry)
+                return (
+                  <li key={i}>
+                    <div>
+                      <strong>{member.name}</strong>
+                      {member.leader && <b>팀장</b>}
+                    </div>
+                    {member.tasks && <p>{member.tasks}</p>}
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </section>
       </div>

@@ -538,8 +538,6 @@ h3 {
   margin: 28px 0 40px;
 }
 .feature-row,
-.member,
-.repo,
 .tech {
   display: flex;
   align-items: center;
@@ -568,38 +566,47 @@ h3 {
   font-size: 14px;
   border-radius: 9px;
 }
-.people {
-  padding: 26px;
-  background: #f5f8fc;
-  border-radius: 18px;
-  min-width: 0;
-}
-.member {
-  margin-bottom: 15px;
-}
-.member span {
-  border-radius: 50%;
-  background: #dbe9fc;
-  color: #294875;
-  display: grid;
-  place-items: center;
-  flex: 0 0 42px;
-  height: 42px;
-}
-.member p,
-.repo,
 .portfolio section > p {
   font-size: 14px;
 }
-.repo {
-  justify-content: space-between;
-  border-top: 1px solid #d8e2ee;
-  padding: 12px 0 6px;
-  margin-top: 6px;
+.profile-grid > section {
+  min-width: 0;
 }
-a.repo {
-  color: #254c82;
-  font-weight: 650;
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.portfolio .project-links h2 {
+  flex-basis: 100%;
+  font-size: 18px;
+  margin: 0;
+}
+.project-links a {
+  display: flex;
+  flex: 1 1 185px;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid #dae2ed;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #192a43;
+}
+.project-links a svg {
+  margin-left: auto;
+  color: #62748e;
+  width: 18px;
+  height: 18px;
+}
+.project-links a:hover,
+.project-links a:focus-visible {
+  color: #3659c6;
+  border-color: #99b1ee;
+  background: #f5f8ff;
 }
 @media (max-width: 760px) {
   .profile-grid {
@@ -985,6 +992,16 @@ a.repo {
   background: #f1edff;
   color: #6840ae;
 }
+.project-results {
+  min-height: calc(100svh - 180px);
+  overflow-anchor: none;
+}
+.topic-intro strong {
+  display: block;
+  color: #17294c;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
 .topic-intro {
   margin: 12px 0 22px;
   color: #54647a;
@@ -1188,5 +1205,105 @@ a.repo {
   .post-types button,
   .filters button {
     font-size: 12px;
+  }
+}
+.profile-grid .tech {
+  margin-bottom: 20px;
+}
+
+.roster {
+  align-self: start;
+  background: #f6f8fc;
+  border: 1px solid #e7ecf4;
+  padding: 22px 24px;
+  border-radius: 18px;
+}
+.roster h2 span {
+  font-size: 14px;
+  color: #4662bc;
+  letter-spacing: 0;
+  margin-left: 5px;
+}
+.roster li:last-child {
+  padding-bottom: 0;
+}
+.roster li {
+  padding: 12px 0;
+}
+.roster li:first-child {
+  padding-top: 0;
+}
+.roster li + li {
+  border-top: 1px solid #e1e7f1;
+}
+.roster li div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #15233a;
+}
+.roster b {
+  font-size: 12px;
+  background: #e1ebff;
+  color: #3054af;
+  border-radius: 6px;
+  padding: 2px 7px;
+  flex: none;
+}
+.roster li p {
+  color: #53627a;
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+@media (max-width: 600px) {
+  .roster {
+    padding: 18px;
+  }
+}
+.project-team {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1.5;
+  color: #c1dafe;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.project-team svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.23em;
+}
+.project-team strong {
+  font-weight: 600;
+}
+.project .project-team {
+  margin: 7px 20px 0;
+  color: #385783;
+  font-size: 14px;
+}
+.info .project-team,
+.copy .project-team {
+  margin-bottom: 14px;
+}
+.stats {
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .copy .project-team {
+    grid-column: 1/-1;
+    margin: -6px 0 0;
+  }
+  .spot .copy {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  }
+}
+@media (max-width: 370px) {
+  .spot .copy {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

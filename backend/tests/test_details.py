@@ -158,3 +158,30 @@ class DetailsTest(ArchiveCase):
         self.assertEqual(item["project"]["title"], "수정")
         self.assertTrue(item["liked"])
         self.assertEqual(item["comments"][0]["body"], "응원")
+
+    def test_team_list(self):
+        c = self.client
+        headers = self.admin_headers()
+        member = {
+            "name": "수아",
+            "leader": True,
+            "tasks": "검색 화면",
+        }
+        data = {
+            "title": "팀",
+            "description": "소개",
+            "team": 2,
+            "stage": 1,
+            "details": {"members": ["지우 | 개발 | API", member]},
+        }
+        c.post("/manage?pid=1", headers=headers, json=data).raise_for_status()
+        project = next(
+            i["project"]
+            for i in c.get("/archive").json()["items"]
+            if i["project"]["id"] == 1
+        )
+        self.assertEqual(project["details"]["members"], data["details"]["members"])
+        member["name"] = "   "
+        self.assertEqual(
+            c.post("/manage?pid=1", headers=headers, json=data).status_code, 422
+        )
