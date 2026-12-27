@@ -50,6 +50,8 @@ type RecordItem = {
 }
 const labels = { member: '일반 회원', own: '본인 프로젝트 관리', admin: '전체 관리자' }
 type Member = {
+  suspended: boolean
+  deleted_at: number | null
   name: string
   track: string
   role: string | null
@@ -120,6 +122,138 @@ function managementHeaders(token: string): Record<string, string> {
     ...(token ? { Authorization: 'Bearer ' + token } : {}),
   }
 }
+const actions = {
+  edit: '정보 수정',
+  suspend: '이용 정지',
+  resume: '정지 해제',
+  delete: '회원 삭제',
+  restore: '복구',
+}
+type MemberAction = keyof typeof actions
+type Activity = { actor: string; action: MemberAction | keyof typeof labels; created: number }
+function MemberTools({
+  member: m,
+  students,
+  scope,
+  token,
+  options,
+  onChange,
+}: {
+  member: Member
+  students: Member[]
+  scope: string
+  token: string
+  options: Record<'track' | 'role', string[]>
+  onChange: (action: MemberAction, profile?: Record<string, string>) => Promise<boolean>
+}) {
+  const [editing, edit] = useState(false)
+  const [logs, show] = useState<Activity[] | null>(null)
+  const [error, report] = useState('')
+  const allowed = m.permission !== 'root' && (scope === 'root' || m.permission !== 'admin')
+  async function history() {
+    if (logs) {
+      show(null)
+      return
+    }
+    report('')
+    try {
+      const res = await fetch('/api/manage/students/' + m.id + '/events', {
+        headers: managementHeaders(token),
+        cache: 'no-store',
+      })
+      if (!res.ok) throw Error()
+      show(await res.json())
+    } catch {
+      report('이력을 불러오지 못했어요.')
+    }
+  }
+  return (
+    <div className="member-tools">
+      <div className="member-buttons">
+        <button type="button" onClick={history} aria-expanded={!!logs}>
+          관리 이력
+        </button>
+        {allowed &&
+          (!m.deleted_at ? (
+            <>
+              <button type="button" onClick={() => edit(!editing)}>
+                {editing ? '취소' : '정보 수정'}
+              </button>
+              <button type="button" onClick={() => onChange(m.suspended ? 'resume' : 'suspend')}>
+                {m.suspended ? '정지 해제' : '이용 정지'}
+              </button>
+              {scope === 'root' && (
+                <button type="button" className="member-danger" onClick={() => onChange('delete')}>
+                  회원 삭제
+                </button>
+              )}
+            </>
+          ) : (
+            scope === 'root' && (
+              <button type="button" className="solid" onClick={() => onChange('restore')}>
+                회원 복구
+              </button>
+            )
+          ))}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {logs && (
+        <div className="member-events">
+          {logs.length ? (
+            logs.map((log, i) => (
+              <p key={i}>
+                {new Date(log.created * 1000).toLocaleString('ko-KR')} ·{' '}
+                {log.actor === 'key'
+                  ? '관리 키'
+                  : students.find((s) => s.id === log.actor)?.name || '탈퇴한 관리자'}{' '}
+                · {{ ...actions, ...labels }[log.action]}
+              </p>
+            ))
+          ) : (
+            <p>관리 이력이 없어요.</p>
+          )}
+        </div>
+      )}
+      {editing && !m.deleted_at && (
+        <form
+          className="member-edit"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const fields = new FormData(e.currentTarget)
+            if (
+              await onChange('edit', {
+                name: String(fields.get('name')).trim(),
+                track: String(fields.get('track')),
+                role: String(fields.get('role')),
+              })
+            )
+              edit(false)
+          }}
+        >
+          <label>
+            이름
+            <input name="name" required maxLength={24} defaultValue={m.name} />
+          </label>
+          {(['track', 'role'] as const).map((k) => (
+            <label key={k}>
+              {k === 'track' ? '트랙' : '구분'}
+              <select name={k} required defaultValue={m[k] || ''}>
+                <option disabled value="">
+                  선택
+                </option>
+                {Array.from(new Set([m[k], ...options[k]])).map(
+                  (v) => v && <option key={v}>{v}</option>,
+                )}
+              </select>
+            </label>
+          ))}
+          <button className="solid">저장</button>
+        </form>
+      )}
+    </div>
+  )
+}
+
 export default function Admin() {
   const [topics, setTopics] = useState<Topic[]>([])
   async function saveTopic(id: number, data: FormData) {
@@ -247,6 +381,66 @@ export default function Admin() {
     window.scrollTo(0, 0)
   }
   const [students, setStudents] = useState<Member[]>([])
+  const [group, choose] = useState('활동 중')
+  function status(m: Member) {
+    return m.deleted_at ? '회원 휴지통' : m.suspended ? '이용 정지' : '활동 중'
+  }
+  const groups = ['활동 중', '이용 정지', '회원 휴지통']
+  const matches = students.filter(
+    (m) =>
+      status(m) === group &&
+      [m.name, m.track, m.role, m.id.slice(0, 10)]
+        .join(' ')
+        .toLowerCase()
+        .includes(keyword.trim().toLowerCase()),
+  )
+  async function changeMember(m: Member, action: MemberAction, profile?: Record<string, string>) {
+    const hint = {
+      delete:
+        '즉시 로그아웃되고 좋아요와 관리 권한이 사라져요. 댓글은 익명으로 유지되며 30일 뒤 회원 정보가 영구 삭제돼요.',
+      restore: '일반 회원으로 복구합니다. 좋아요와 기존 관리 권한은 복원되지 않아요.',
+      suspend: '모든 기기에서 로그아웃되고 로그인이 제한돼요.',
+      resume: '다시 로그인할 수 있어요.',
+      edit: '변경한 이름은 이전 댓글과 연결된 팀원 소개에도 적용돼요.',
+    }
+    if (
+      busy ||
+      !window.confirm(
+        m.name + ' (' + m.id.slice(0, 10) + ') · ' + actions[action] + '할까요?\n' + hint[action],
+      )
+    )
+      return false
+    lock(true)
+    try {
+      const headers = managementHeaders(token)
+      const result = await fetch('/api/manage/students/' + m.id + '/' + action, {
+        method: 'POST',
+        headers,
+        body: profile ? JSON.stringify(profile) : undefined,
+      })
+      if (!result.ok) {
+        notify(
+          result.status === 410
+            ? '30일 복구 기간이 지났어요.'
+            : result.status === 422
+              ? '이름, 트랙, 구분을 확인해 주세요.'
+              : '회원 상태와 관리 권한을 다시 확인해 주세요.',
+        )
+        return false
+      }
+      const list = await fetch('/api/manage/students', { headers, cache: 'no-store' })
+      if (!list.ok) throw Error()
+      setStudents(await list.json())
+      notify(m.name + ' · ' + actions[action] + ' 완료')
+      return true
+    } catch {
+      notify('처리 결과를 확인하지 못했어요. 새로고침해 주세요.')
+      return false
+    } finally {
+      lock(false)
+    }
+  }
+
   const [options, setOptions] = useState<{ track: string[]; role: string[] }>({
     track: [],
     role: [],
@@ -453,7 +647,15 @@ export default function Admin() {
                 <nav>
                   {(scope === 'own'
                     ? ['프로젝트', '휴지통']
-                    : ['대시보드', '프로젝트', '휴지통', '댓글 관리', '주제 관리', '회원 · 설정']
+                    : [
+                        '대시보드',
+                        '프로젝트',
+                        '휴지통',
+                        '댓글 관리',
+                        '주제 관리',
+                        '회원 관리',
+                        '프로필 설정',
+                      ]
                   ).map((t) => (
                     <button
                       key={t}
@@ -471,61 +673,90 @@ export default function Admin() {
                 </nav>
               )}
               {tab === '대시보드' && <Dashboard token={token} topics={topics} />}
-              {tab === '회원 · 설정' && (
+              {tab === '회원 관리' && (
                 <>
                   <section className="members">
                     <h1>
-                      회원 권한 <small>{students.length}</small>
+                      회원 관리 <small>{matches.length}명</small>
                     </h1>
+                    <div className="member-tabs">
+                      {groups.map((g) => (
+                        <button
+                          key={g}
+                          aria-pressed={group === g}
+                          onClick={() => {
+                            choose(g)
+                            notify('')
+                            setKeyword('')
+                          }}
+                        >
+                          {g} <b>{students.filter((m) => status(m) === g).length}</b>
+                        </button>
+                      ))}
+                    </div>
                     <p>
-                      {scope === 'root'
-                        ? '내 정보의 회원 코드를 확인하고 권한을 선택하세요. 일반 회원으로 변경하면 관리 권한이 회수돼요.'
-                        : '권한 변경은 관리 키로 접속할 때만 가능해요.'}
+                      {group === '회원 휴지통'
+                        ? '삭제 후 30일 동안 복구할 수 있어요. 만료되면 개인정보가 자동 삭제돼요.'
+                        : group === '이용 정지'
+                          ? '정지를 해제하면 기존 권한으로 다시 로그인할 수 있어요.'
+                          : '회원 코드를 확인해 동명이인을 구분하세요.'}
                     </p>
                     <input
                       type="search"
                       aria-label="회원 검색"
-                      placeholder="이름, 트랙, 회원 코드 검색"
+                      placeholder="이름, 트랙, 구분, 회원 코드 검색"
                       value={keyword}
                       onChange={(e) => setKeyword(e.target.value)}
                     />
-                    {students
-                      .filter((m) =>
-                        [m.name, m.track, m.id.slice(0, 10)]
-                          .join(' ')
-                          .toLowerCase()
-                          .includes(keyword.trim().toLowerCase()),
-                      )
-                      .map((m) => (
-                        <div key={m.id} className="admin-line project-row">
-                          <div>
-                            <strong>{m.name}</strong>
+                    {!matches.length && <p className="py-8 text-center">해당 회원이 없어요.</p>}
+                    {matches.map((m) => (
+                      <div key={JSON.stringify(m)} className="admin-line project-row">
+                        <div>
+                          <strong>{m.name}</strong>
+                          <p>
+                            {m.track} · {m.role || '구분 미선택'}
+                          </p>
+                          <code>{m.id.slice(0, 10)}</code>
+                          {m.deleted_at && (
                             <p>
-                              {m.track} · {m.role || '구분 미선택'}
+                              복구 기한 ·{' '}
+                              {new Date((m.deleted_at + 2592000) * 1000).toLocaleString('ko-KR')}
                             </p>
-                            <code>{m.id.slice(0, 10)}</code>
-                            <NameHistory member={m} token={token} />
-                          </div>
-                          {m.permission === 'root' ? (
-                            <span>최고 관리자</span>
-                          ) : scope === 'root' ? (
-                            <select
-                              aria-label={m.name + ' 관리 권한'}
-                              value={m.permission}
-                              onChange={(e) => grant(m, e.target.value as keyof typeof labels)}
-                            >
-                              {Object.entries(labels).map(([k, v]) => (
-                                <option key={k} value={k}>
-                                  {v}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span>{labels[m.permission]}</span>
                           )}
+                          <NameHistory member={m} token={token} />
                         </div>
-                      ))}
+                        {m.permission === 'root' ? (
+                          <span>최고 관리자</span>
+                        ) : scope === 'root' && !m.suspended && !m.deleted_at ? (
+                          <select
+                            aria-label={m.name + ' 관리 권한'}
+                            value={m.permission}
+                            onChange={(e) => grant(m, e.target.value as keyof typeof labels)}
+                          >
+                            {Object.entries(labels).map(([k, v]) => (
+                              <option key={k} value={k}>
+                                {v}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span>{labels[m.permission]}</span>
+                        )}
+                        <MemberTools
+                          member={m}
+                          students={students}
+                          token={token}
+                          options={options}
+                          scope={scope}
+                          onChange={(action, data) => changeMember(m, action, data)}
+                        />
+                      </div>
+                    ))}
                   </section>
+                </>
+              )}
+              {tab === '프로필 설정' && (
+                <>
                   <section className="option-manager">
                     <h2>프로필 항목 관리</h2>
                     <p>

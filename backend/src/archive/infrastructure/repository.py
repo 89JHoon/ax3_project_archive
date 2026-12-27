@@ -1,4 +1,4 @@
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
@@ -43,13 +43,17 @@ class ArchiveRepository:
         return await self.db.execute(
             select(Student.visitor, Visitor.name, Student.track)
             .join(Visitor, Visitor.token == Student.visitor)
-            .where(Student.role == "수강생")
+            .where(Student.role == "수강생", Student.deleted_at.is_(None))
             .order_by(Visitor.name, Student.track)
         )
 
+    async def existing_members(self, pid):
+        details = await self.db.get(ProjectDetails, pid)
+        return details.data.get("members", []) if details else []
+
     async def student_names(self):
         return await self.db.execute(
-            select(Student.visitor, Visitor.name).join(Visitor)
+            select(Student.visitor, Visitor.name, Student.deleted_at).join(Visitor)
         )
 
     async def visitor_name(self, token):
@@ -102,14 +106,15 @@ class ArchiveRepository:
                 Comment.id,
                 Comment.body,
                 (Comment.visitor == token).label("mine"),
-                Comment.track,
-                Comment.role,
+                case((Student.deleted_at.is_(None), Comment.track)).label("track"),
+                case((Student.deleted_at.is_(None), Comment.role)).label("role"),
                 Comment.parent,
                 Comment.category,
                 Visitor.name,
             )
             .select_from(Comment)
             .join(Visitor, Visitor.token == Comment.visitor)
+            .outerjoin(Student, Student.visitor == Comment.visitor)
             .join(Project, Project.id == Comment.project)
             .where(Project.published)
             .order_by(Comment.id)
@@ -313,7 +318,11 @@ class ArchiveRepository:
         return likes.mappings().all(), comments.mappings().all()
 
     async def dashboard(self):
-        members = await self.db.scalar(select(func.count()).select_from(Student))
+        members = await self.db.scalar(
+            select(func.count())
+            .select_from(Student)
+            .where(Student.deleted_at.is_(None))
+        )
         statuses = await self.db.execute(
             select(Project.deleted, Project.published, func.count()).group_by(
                 Project.deleted, Project.published

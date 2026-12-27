@@ -6,10 +6,15 @@ from sqlalchemy.exc import IntegrityError
 
 from ..domain.rules import UnknownVisitor
 from ..infrastructure.identity import IdentityRepository
+from ..infrastructure.models import MemberEvent
 
 
 def digest(value):
     return sha256(value.encode()).hexdigest()
+
+
+class BlockedMember(Exception):
+    pass
 
 
 class InvalidOption(Exception):
@@ -25,9 +30,15 @@ class IdentityService:
         self.db = db
         self.repo = IdentityRepository(db)
 
+    async def active_profile(self, subject):
+        profile = await self.repo.profile(subject)
+        if profile and (profile.suspended or profile.deleted_at is not None):
+            raise BlockedMember
+        return profile
+
     async def login(self, subject, old):
         async with self.db.begin():
-            profile = await self.repo.profile(subject)
+            profile = await self.active_profile(subject)
             ready = bool(profile and profile.role)
             ttl = 30 * 86400 if ready else 600
             value = token_urlsafe(32)
@@ -39,14 +50,14 @@ class IdentityService:
         if not cookie:
             return ""
         subject = await self.repo.subject(digest(cookie), int(time()))
-        profile = await self.repo.profile(subject)
+        profile = await self.active_profile(subject)
         return profile.visitor if profile and profile.role else ""
 
     async def form(self, cookie):
         subject = (
             await self.repo.subject(digest(cookie), int(time())) if cookie else None
         )
-        profile = await self.repo.profile(subject)
+        profile = await self.active_profile(subject)
         return {
             "options": await self.repo.options(),
             "memberCode": digest(profile.visitor)[:10] if profile else None,
@@ -63,6 +74,7 @@ class IdentityService:
     async def members(self):
         for row in await self.repo.students():
             data = dict(row)
+            data["name"] = data.pop("original_name") or data["name"]
             data["id"] = digest(data.pop("visitor"))
             yield data
 
@@ -81,11 +93,21 @@ class IdentityService:
                 await self.repo.grant(row.visitor, "root")
                 return
 
-    async def grant(self, member_id, permission):
+    async def grant(self, member_id, permission, actor=None):
         async with self.db.begin():
             for row in await self.repo.students():
                 if digest(row.visitor) == member_id:
-                    return await self.repo.grant(row.visitor, permission)
+                    if not await self.repo.grant(row.visitor, permission):
+                        return False
+                    self.db.add(
+                        MemberEvent(
+                            member=member_id,
+                            actor=digest(actor) if actor else "key",
+                            action=permission,
+                            created=int(time()),
+                        )
+                    )
+                    return True
             return False
 
     async def remove_option(self, kind, label):
@@ -109,7 +131,7 @@ class IdentityService:
                 subject = await self.repo.subject(digest(cookie), int(time()))
                 if not subject:
                     raise UnknownVisitor
-                profile = await self.repo.profile(subject)
+                profile = await self.active_profile(subject)
                 options = await self.repo.options()
                 if (
                     role not in options["role"]
@@ -128,7 +150,7 @@ class IdentityService:
                         subject, token_urlsafe(32), name, track, role
                     )
         except IntegrityError:
-            if profile is not None or not await self.repo.profile(subject):
+            if profile is not None or not await self.active_profile(subject):
                 raise
             await self.db.rollback()
         return await self.login(subject, cookie)
