@@ -257,17 +257,20 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                 <Link className="discover" href={'/projects/' + featured.project.id}>
                   작품 살펴보기 <ArrowUpRight />
                 </Link>
-                {items.length > 1 && (
+                {banner.length > 1 && (
                   <div className="pager">
                     <button
                       aria-label="이전 작품"
-                      onClick={() => move((slide + items.length - 1) % items.length)}
+                      onClick={() => move((slide + banner.length - 1) % banner.length)}
                     >
                       <ArrowLeft />
                     </button>
-                    {String((slide % items.length) + 1).padStart(2, '0')} /{' '}
-                    {String(items.length).padStart(2, '0')}
-                    <button aria-label="다음 작품" onClick={() => move((slide + 1) % items.length)}>
+                    {String((slide % banner.length) + 1).padStart(2, '0')} /{' '}
+                    {String(banner.length).padStart(2, '0')}
+                    <button
+                      aria-label="다음 작품"
+                      onClick={() => move((slide + 1) % banner.length)}
+                    >
                       <ArrowRight />
                     </button>
                   </div>

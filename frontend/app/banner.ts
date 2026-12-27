@@ -1,3 +1,5 @@
+const BANNER_LIMIT = 5
+
 // Shuffle only the banner IDs. The archive keeps its own sort order.
 export function shuffleBanner(ids: number[], random = Math.random) {
   const order = [...ids]
@@ -11,5 +13,5 @@ export function shuffleBanner(ids: number[], random = Math.random) {
 export function reconcileBanner(previous: number[], shuffled: number[]) {
   const available = new Set(shuffled)
   const retained = previous.filter((id) => available.delete(id))
-  return [...retained, ...available]
+  return [...retained, ...available].slice(0, BANNER_LIMIT)
 }
