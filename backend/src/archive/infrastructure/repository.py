@@ -185,7 +185,7 @@ class ArchiveRepository:
                 .join(Student, Student.visitor == Collaborator.visitor)
                 .where(
                     Collaborator.project == pid,
-                    Student.permission.in_(["admin", "own"]),
+                    Student.permission.in_(["admin", "own", "root"]),
                 )
             )
         )

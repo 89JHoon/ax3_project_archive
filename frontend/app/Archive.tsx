@@ -101,7 +101,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     setTopics(data.topics)
     set(data.items)
     identify(data.name)
-    setManage(['admin', 'own'].includes(data.permission))
+    setManage(['admin', 'own', 'root'].includes(data.permission))
     setRole(data.role || '')
     setTrack(data.track || '')
     loaded(true)

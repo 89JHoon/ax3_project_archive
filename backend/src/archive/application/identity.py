@@ -76,8 +76,7 @@ class IdentityService:
         async with self.db.begin():
             for row in await self.repo.students():
                 if digest(row.visitor) == member_id:
-                    await self.repo.grant(row.visitor, permission)
-                    return True
+                    return await self.repo.grant(row.visitor, permission)
             return False
 
     async def remove_option(self, kind, label):

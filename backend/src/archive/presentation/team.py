@@ -37,7 +37,7 @@ async def team(
             member = matches[0]
             current = await db.get(Collaborator, (pid, member.visitor))
             if request.method == "PUT":
-                if member.permission not in ("own", "admin"):
+                if member.permission not in ("own", "admin", "root"):
                     raise HTTPException(
                         422, "먼저 관리자에게 프로젝트 관리 권한을 요청하세요."
                     )

@@ -97,7 +97,7 @@ export default function MyPage() {
                 </button>
                 {data.permission !== 'member' && (
                   <Link href="/admin" className="solid">
-                    프로젝트 관리
+                    {data.permission === 'root' ? '최고 관리자 페이지' : '프로젝트 관리'}
                   </Link>
                 )}
               </div>

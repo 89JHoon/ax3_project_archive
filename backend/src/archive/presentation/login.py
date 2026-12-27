@@ -50,7 +50,8 @@ class Access(BaseModel):
     permission: Literal["member", "own", "admin"]
 
 
-class ManagedMember(Member, Access):
+class ManagedMember(Member):
+    permission: Literal["member", "own", "admin", "root"]
     id: str
 
 
@@ -67,7 +68,7 @@ async def manager(request: Request, response: Response, auth=Depends(bearer)):
         visitor = await svc.visitor(cookie)
         if visitor:
             permission = await svc.repo.permission(visitor)
-            if permission in ("own", "admin"):
+            if permission in ("own", "admin", "root"):
                 return permission, visitor
     raise HTTPException(403, "관리 권한이 필요해요.")
 
@@ -77,8 +78,15 @@ async def full_manager(access=Depends(manager)):
         raise HTTPException(403, "전체 관리자 권한이 필요해요.")
 
 
+async def root_manager(access=Depends(manager)):
+    if access[0] != "root":
+        raise HTTPException(403, "최고 관리자 권한이 필요해요.")
+
+
 @router.put(
-    "/manage/permissions/{member_id}", dependencies=[Depends(admin)], status_code=204
+    "/manage/permissions/{member_id}",
+    dependencies=[Depends(root_manager)],
+    status_code=204,
 )
 async def grant(member_id: str, data: Access, svc: IdentityService = Depends(identity)):
     if not await svc.grant(member_id, data.permission):
