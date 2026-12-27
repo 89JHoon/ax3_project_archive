@@ -29,7 +29,7 @@ declare global {
   }
 }
 
-export default function Login({ done }: { done: () => void }) {
+export default function Login({ done, cancel }: { done: () => void; cancel?: () => void }) {
   const mount = useRef<HTMLDivElement>(null)
   const [config, configure] = useState<Config | null>(null)
   const [loaded, ready] = useState(false)
@@ -112,8 +112,16 @@ export default function Login({ done }: { done: () => void }) {
 
   return (
     <div className="login-box">
-      <small>AX³　/　PROJECT ARCHIVE</small>
-      <h2>{profile ? '내 프로필' : '로그인'}</h2>
+      {!cancel && <small>AX³　/　PROJECT ARCHIVE</small>}
+      <h2>
+        {profile
+          ? saved
+            ? '내 정보 수정'
+            : '프로필 등록'
+          : cancel && !config
+            ? '내 정보 수정'
+            : '로그인'}
+      </h2>
       {profile ? (
         <form
           onSubmit={(e) => {
@@ -121,6 +129,57 @@ export default function Login({ done }: { done: () => void }) {
             void send('profile', Object.fromEntries(new FormData(e.currentTarget)))
           }}
         >
+          <div className="profile-fields">
+            <label>
+              이름
+              <input
+                required
+                name="name"
+                maxLength={24}
+                autoComplete="name"
+                placeholder="이름을 입력해 주세요"
+                defaultValue={saved?.name}
+                pattern=".*\S.*"
+              />
+            </label>
+            <label>
+              교육 트랙
+              <select name="track" required defaultValue={saved?.track ?? ''}>
+                <option value="" disabled>
+                  트랙을 선택해 주세요
+                </option>
+                {saved && !profile.options.track.includes(saved.track) && (
+                  <option value={saved.track}>{saved.track} (기존)</option>
+                )}
+                {profile.options.track.map((label) => (
+                  <option key={label}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              구분
+              <select name="role" required defaultValue={saved?.role ?? ''}>
+                <option value="" disabled>
+                  구분을 선택해 주세요
+                </option>
+                {saved?.role && !profile.options.role.includes(saved.role) && (
+                  <option value={saved.role}>{saved.role} (기존)</option>
+                )}
+                {profile.options.role.map((label) => (
+                  <option key={label}>{label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="profile-help">
+            <p>댓글에는 현재 이름과 작성 당시의 트랙·구분이 보여요.</p>
+            {saved && (
+              <p>
+                이름을 바꾸면 이전 댓글과 연결된 팀원 소개에도 반영돼요. 변경 이력은 전체 관리자만
+                볼 수 있어요.
+              </p>
+            )}
+          </div>
           {profile.memberCode && (
             <details className="mb-3 text-sm text-slate-600">
               <summary className="cursor-pointer">회원 코드 확인</summary>
@@ -128,56 +187,16 @@ export default function Login({ done }: { done: () => void }) {
               <code>{profile.memberCode}</code>
             </details>
           )}
-          <p>댓글에는 현재 이름과 작성 당시의 트랙·구분이 공개돼요.</p>
-          <label>
-            교육 트랙
-            <select name="track" required defaultValue={saved?.track ?? ''}>
-              <option value="" disabled>
-                트랙을 선택해 주세요
-              </option>
-              {saved && !profile.options.track.includes(saved.track) && (
-                <option value={saved.track}>{saved.track} (기존)</option>
-              )}
-              {profile.options.track.map((label) => (
-                <option key={label}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            구분
-            <select name="role" required defaultValue={saved?.role ?? ''}>
-              <option value="" disabled>
-                구분을 선택해 주세요
-              </option>
-              {saved?.role && !profile.options.role.includes(saved.role) && (
-                <option value={saved.role}>{saved.role} (기존)</option>
-              )}
-              {profile.options.role.map((label) => (
-                <option key={label}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            이름
-            <input
-              required
-              name="name"
-              maxLength={24}
-              autoComplete="name"
-              placeholder="이름을 입력해 주세요"
-              defaultValue={saved?.name}
-              pattern=".*\S.*"
-            />
-          </label>
-          {saved && (
-            <p className="text-sm text-slate-600">
-              이름을 바꾸면 이전 댓글과 답글, 계정에 연결된 팀원 소개에도 반영돼요. 변경 이력은 전체
-              관리자만 볼 수 있어요.
-            </p>
-          )}
-          <button disabled={busy} className="solid">
-            {saved?.role ? '변경 사항 저장' : '저장하고 시작하기'}
-          </button>
+          <div className="profile-save">
+            {cancel && (
+              <button type="button" disabled={busy} onClick={cancel}>
+                취소
+              </button>
+            )}
+            <button disabled={busy} className="solid">
+              {busy ? '저장 중…' : saved?.role ? '변경 사항 저장' : '저장하고 시작하기'}
+            </button>
+          </div>
         </form>
       ) : (
         <>

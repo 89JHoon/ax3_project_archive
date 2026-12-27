@@ -2,7 +2,8 @@
 import NoticeBell from '../NoticeBell'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import Login from '../Login'
+import { ArrowUpRight, Pencil, CheckCircle2 } from 'lucide-react'
 import './me.css'
 
 type Row = {
@@ -40,6 +41,8 @@ function label(row: Row) {
 export default function MyPage() {
   const [data, set] = useState<Activity | null>(null)
   const [error, report] = useState('')
+  const [editing, edit] = useState(false)
+  const [revision, refresh] = useState(0)
   const [tab, choose] = useState<keyof typeof tabs>('projects')
   useEffect(() => {
     const controller = new AbortController()
@@ -53,7 +56,7 @@ export default function MyPage() {
         if (!controller.signal.aborted) report('내 활동을 불러오지 못했어요.')
       })
     return () => controller.abort()
-  }, [])
+  }, [revision])
   return (
     <main className="my-page">
       <header>
@@ -69,21 +72,54 @@ export default function MyPage() {
         </p>
       ) : (
         <>
-          <section className="my-profile">
-            <div>
-              <p>
-                {data.track} · {data.role}
-              </p>
-              <h1>{data.name}님의 활동</h1>
+          <section className="profile-card">
+            <div className="my-profile">
+              <div className="profile-id">
+                <span className="profile-initial" aria-hidden>
+                  {Array.from(data.name)[0]}
+                </span>
+                <div>
+                  <p>
+                    <span>{data.track}</span> · {data.role}
+                  </p>
+                  <h1>{data.name}님의 활동</h1>
+                </div>
+              </div>
+              <div className="profile-actions">
+                <button
+                  className="edit-profile"
+                  type="button"
+                  aria-expanded={editing}
+                  aria-controls="profile-panel"
+                  onClick={() => edit(!editing)}
+                >
+                  <Pencil size={16} aria-hidden />내 정보 수정
+                </button>
+                {data.permission !== 'member' && (
+                  <Link href="/admin" className="solid">
+                    프로젝트 관리
+                  </Link>
+                )}
+              </div>
             </div>
-            <div className="flex gap-4 items-center">
-              <Link href="/login">내 정보 수정</Link>
-              {data.permission !== 'member' && (
-                <Link href="/admin" className="solid">
-                  프로젝트 관리
-                </Link>
+            <div id="profile-panel" hidden={!editing}>
+              {editing && (
+                <Login
+                  cancel={() => edit(false)}
+                  done={() => {
+                    edit(false)
+                    report('')
+                    refresh((n) => n + 1)
+                  }}
+                />
               )}
             </div>
+            {!editing && revision > 0 && (
+              <p role="status" className="profile-saved">
+                <CheckCircle2 size={16} />
+                {error || '내 정보를 저장했어요.'}
+              </p>
+            )}
           </section>
           <nav aria-label="내 활동">
             {(Object.keys(tabs) as (keyof typeof tabs)[]).map((k) => (
