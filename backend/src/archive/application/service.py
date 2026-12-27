@@ -147,8 +147,8 @@ class ArchiveService:
             {k: p[k] for k in ("id", "title", "published", "shared")}
             for p in projects.values()
             if not p["deleted"]
-            and (p["published"] or permission in ("admin", "own"))
-            and (not p["shared"] or permission in ("admin", "own"))
+            and (p["published"] or permission in ("admin", "own", "root"))
+            and (not p["shared"] or permission in ("admin", "own", "root"))
         ]
         liked, comments = await self.repo.activity(visitor)
         return {

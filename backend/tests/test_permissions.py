@@ -58,3 +58,33 @@ class PermissionsTest(ArchiveCase):
         )
         b.post("/auth/logout").raise_for_status()
         self.assertEqual(b.get("/manage").status_code, 403)
+
+    def test_google_root(self):
+        import sqlite3
+
+        a, b = self.other(), self.other()
+        enroll(a, "A")
+        with sqlite3.connect(
+            self.app.state.settings.database_url.removeprefix("sqlite:///")
+        ) as db:
+            db.execute("UPDATE students SET permission='root'")
+        enroll(b, "B")
+        a.headers.update({"X-AX-Management": "1"})
+        self.assertEqual(a.get("/manage").headers["X-AX-Scope"], "root")
+        members = a.get("/manage/students").json()
+        paths = {m["permission"]: "/manage/permissions/" + m["id"] for m in members}
+        grant = {"permission": "admin"}
+        self.assertEqual(
+            a.put(
+                paths["member"], headers={"X-AX-Management": ""}, json=grant
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            a.put(paths["member"], json={"permission": "root"}).status_code, 422
+        )
+        self.assertEqual(a.put(paths["root"], json=grant).status_code, 404)
+        a.put(paths["member"], json=grant).raise_for_status()
+        self.assertEqual(b.get("/manage").headers["X-AX-Scope"], "admin")
+        a.post("/auth/logout").raise_for_status()
+        self.assertEqual(a.get("/manage").status_code, 403)

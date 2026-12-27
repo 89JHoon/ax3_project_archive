@@ -125,11 +125,12 @@ class IdentityRepository:
         )
 
     async def grant(self, visitor, permission):
-        await self.db.execute(
+        result = await self.db.execute(
             update(Student)
-            .where(Student.visitor == visitor)
+            .where(Student.visitor == visitor, Student.permission != "root")
             .values(permission=permission)
         )
+        return result.rowcount == 1
 
     async def revoke(self, digest):
         await self.db.execute(delete(LoginSession).where(LoginSession.digest == digest))

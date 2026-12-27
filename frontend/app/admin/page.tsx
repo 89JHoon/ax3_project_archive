@@ -53,7 +53,7 @@ type Member = {
   name: string
   track: string
   role: string | null
-  permission: keyof typeof labels
+  permission: keyof typeof labels | 'root'
   id: string
 }
 type Change = { previous: string; current: string; changed_at: number }
@@ -193,7 +193,7 @@ export default function Admin() {
       lock(false)
     }
   }
-  async function grant(member: Member, permission: Member['permission']) {
+  async function grant(member: Member, permission: keyof typeof labels) {
     if (
       !window.confirm(
         member.name +
@@ -506,11 +506,13 @@ export default function Admin() {
                             <code>{m.id.slice(0, 10)}</code>
                             <NameHistory member={m} token={token} />
                           </div>
-                          {scope === 'root' ? (
+                          {m.permission === 'root' ? (
+                            <span>최고 관리자</span>
+                          ) : scope === 'root' ? (
                             <select
                               aria-label={m.name + ' 관리 권한'}
                               value={m.permission}
-                              onChange={(e) => grant(m, e.target.value as Member['permission'])}
+                              onChange={(e) => grant(m, e.target.value as keyof typeof labels)}
                             >
                               {Object.entries(labels).map(([k, v]) => (
                                 <option key={k} value={k}>
