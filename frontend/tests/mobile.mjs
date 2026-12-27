@@ -33,7 +33,11 @@ const items = projects.map((project) => ({
   liked: false,
   comments: [{ ...member, body: '질문입니다', category: 'question', id: 1, mine: true }],
 }))
+const student = { name: '김수아', student_id: 'a'.repeat(32), tasks: '검색 구현' }
 const fixtures = {
+  'manage/roster': [
+    { id: student.student_id, name: student.name, track: member.track, hint: '123456' },
+  ],
   archive: { ...member, items, topics },
   topics,
   'auth/profile': {
@@ -76,12 +80,17 @@ try {
     const github = width === 375 || width === 768 ? 'https://github.com/example/demo' : null
     const notion = width === 430 || width === 768 ? 'https://team.notion.site/demo' : null
     projects[0].details = {
-      members: ['김수아 | 디자인 | 홈 화면'],
+      members: ['김수아 | 디자인 | 홈 화면', student],
       features: [],
       stack: [],
       github,
       notion,
     }
+    projects[1].details = {
+      ...projects[0].details,
+      members: [{ ...student, leader: true, tasks: 'API 개발' }],
+    }
+    projects[1].team = 3
     projects[0].team_name =
       width === 320 ? '긴팀명'.repeat(13) : width === 375 ? null : '프로젝트팀'
     const expectedTeam = projects[0].team_name ? '2조(B조)_ ' + projects[0].team_name : '2조(B조)'
@@ -145,7 +154,7 @@ try {
           .locator('.topic-tabs')
           .evaluate((el) => el.getBoundingClientRect().top)
         for (const [word, count] of [
-          ['2조', 1],
+          ['3조', 1],
           ['없는프로젝트', 0],
           ['', 1],
         ]) {
@@ -166,7 +175,14 @@ try {
           await page.locator('.project-links a').evaluateAll((links) => links.map((a) => a.href)),
           expected,
         )
-        assert.equal(await page.locator('.roster a').count(), 0)
+        assert.equal(await page.locator('.student-link').count(), 1)
+        await page.getByRole('button', { name: /김수아.*참여작 2/ }).click()
+        const dialog = page.getByRole('dialog')
+        assert.equal(await dialog.locator('a').count(), 2)
+        assert.match(await dialog.innerText(), /3조.*팀장/)
+        assert.equal(await dialog.locator('a').last().getAttribute('href'), '/projects/2')
+        await check('portfolio')
+        await dialog.getByRole('button', { name: '닫기' }).click()
         assert.equal(await page.locator('.tech ~ .project-links a').count(), expected.length)
         if (width === 768) {
           const buttons = await page
@@ -199,6 +215,8 @@ try {
     assert.equal(await page.locator('.link-fields input[type=url]').count(), 2)
     await page.locator('input[name=team_name]').fill('KANT')
     assert.equal(await page.locator('.team-preview').innerText(), '1조(A조)_ KANT')
+    await page.locator('.team-editor select').selectOption(student.student_id)
+    assert.equal(await page.getByPlaceholder('김민지').inputValue(), student.name)
     await check('editor')
     console.log(width, 'checked')
   }

@@ -430,3 +430,12 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.team-editor fieldset select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 7px 0 18px;
+  background: white;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}

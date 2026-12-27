@@ -2,6 +2,7 @@ export type TeamMember = {
   name: string
   tasks: string
   leader?: boolean
+  student_id?: string
 }
 
 export type MemberEntry = string | TeamMember
