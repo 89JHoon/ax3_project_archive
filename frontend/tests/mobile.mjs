@@ -4,7 +4,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const origin = 'http://localhost:3013'
 const member = {
   name: '테스트회원',
-  track: 'AX Agentic AI 3기',
+  track: 'AX3',
   role: '수강생',
   permission: 'admin',
   id: '1234567890',
@@ -43,6 +43,7 @@ const fixtures = {
   'auth/profile': {
     profile: member,
     authenticated: true,
+    memberCode: '1234567890',
     options: { track: [member.track], role: [member.role] },
   },
   'admin/token': { access_token: 'fixture' },
@@ -73,6 +74,12 @@ try {
     if (url.origin !== origin) return route.abort()
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const key = url.pathname.slice(5)
+    if (key === 'auth/profile' && route.request().method() === 'POST') {
+      const fields = route.request().postDataJSON()
+      fixtures.me = { ...fixtures.me, ...fields }
+      fixtures[key].profile = { ...member, ...fields }
+      return route.fulfill({ json: { ready: true } })
+    }
     return route.fulfill({
       json: url.searchParams.has('count') ? 1 : (fixtures[key] ?? []),
       headers: { 'x-ax-scope': 'root' },
@@ -125,6 +132,30 @@ try {
     ]) {
       await page.goto(origin + path)
       await page.locator(selector).first().waitFor()
+      if (path === '/me') {
+        const edit = page.getByRole('button', { name: '내 정보 수정' })
+        await page.getByRole('button', { name: /좋아요/ }).click()
+        await edit.click()
+        const input = page.getByPlaceholder('이름을 입력해 주세요')
+        await input.fill('취소할이름')
+        await page.getByRole('button', { name: '취소' }).click()
+        await edit.click()
+        assert.notEqual(await input.inputValue(), '취소할이름')
+        await check('profile editor')
+        if (process.env.PROFILE_PREVIEW && width === 375)
+          await page.screenshot({ path: process.env.PROFILE_PREVIEW, fullPage: true })
+        const name = '이름' + width
+        await input.fill(name)
+        await page.getByRole('button', { name: '변경 사항 저장' }).click()
+        await page.getByText(name + '님의 활동').waitFor()
+        assert.equal(
+          await page.getByRole('button', { name: /좋아요/ }).getAttribute('aria-pressed'),
+          'true',
+        )
+        assert.equal(page.url(), origin + '/me')
+        fixtures.me = { ...fixtures.me, ...member }
+        fixtures['auth/profile'].profile = member
+      }
       if (path === '/login') {
         await page.getByPlaceholder('이름을 입력해 주세요').fill('새이름')
         assert.equal(await page.locator('input[name=name]').inputValue(), '새이름')
@@ -177,7 +208,12 @@ try {
       if (path === '/projects/1') {
         assert.equal(await page.locator('.detail .project-team').innerText(), expectedTeam)
         const expected = [github, notion].filter(Boolean)
-        assert.equal(await page.locator('.project-links').count(), Number(expected.length > 0))
+        assert.equal(await page.locator('.project-links').count(), 1)
+        assert.equal(
+          await page.locator('.project-links .missing-link').count(),
+          2 - expected.length,
+        )
+        assert.equal(await page.locator('.project-links img').count(), 2)
         assert.deepEqual(
           await page.locator('.project-links a').evaluateAll((links) => links.map((a) => a.href)),
           expected,
