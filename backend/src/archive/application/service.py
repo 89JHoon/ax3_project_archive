@@ -54,14 +54,14 @@ class ArchiveService:
                     member.pop("student_id")
         return projects
 
-    async def archive(self, token):
+    async def archive(self, token, guest=""):
         name = await self.repo.visitor_name(token)
         projects = await self.projects_with_names()
         items = {
             pid: {"project": p, "likes": 0, "liked": False, "comments": []}
             for pid, p in projects.items()
         }
-        for pid, mine in await self.repo.public_likes(token):
+        for pid, mine in await self.repo.public_likes(token or guest):
             if pid in items:
                 items[pid]["likes"] += 1
                 items[pid]["liked"] |= mine
@@ -145,7 +145,10 @@ class ArchiveService:
             if not await self.repo.published(pid):
                 raise MissingProject
             if not token or not await self.repo.visitor_name(token):
-                raise UnknownVisitor
+                if like and token and token.startswith("guest:"):
+                    await self.repo.register(token, "비회원")
+                else:
+                    raise UnknownVisitor
             if like:
                 await self.repo.toggle_like(pid, token)
             else:

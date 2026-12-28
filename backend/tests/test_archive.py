@@ -12,7 +12,15 @@ class ArchiveTests(ArchiveCase):
     def test_like_privacy_and_toggle(self):
         self.assertEqual(self.client.get("/manage").status_code, 403)
         url = "/participate/1"
-        self.assertEqual(self.client.post(url, json={"like": True}).status_code, 401)
+        self.client.post(url, json={"like": True}).raise_for_status()
+        self.assertTrue(self.item(1)["liked"])
+        self.assertFalse(
+            any(i["liked"] for i in self.other().get("/archive").json()["items"])
+        )
+        self.assertEqual(self.client.get("/me").status_code, 401)
+        self.assertEqual(self.client.post(url, json={"body": "댓글"}).status_code, 401)
+        self.client.post(url, json={"like": True}).raise_for_status()
+        self.assertEqual(self.item(1)["likes"], 0)
         enroll(self.client, "visitor-A")
         self.client.post(
             url, json={"like": True, "name": "visitor-A"}

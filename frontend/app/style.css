@@ -1642,3 +1642,49 @@ body:has(.student-work[open]) {
 .report-box form button {
   color: #ae2344;
 }
+.project-gallery {
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  background: #101d33;
+  touch-action: pan-y pinch-zoom;
+}
+.project-gallery-track {
+  display: flex;
+  aspect-ratio: 488/338;
+  transition: transform 0.4s ease;
+}
+.project-gallery-track > div {
+  flex: 0 0 100%;
+  background: center/contain no-repeat;
+}
+.project-gallery-controls {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  border-radius: 24px;
+  background: rgb(10 20 38 / 84%);
+  color: white;
+  font: 600 13px system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.project-gallery-controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.project-gallery-controls button:hover {
+  background: #ffffff30;
+}
+.project-gallery-controls svg {
+  width: 17px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-gallery-track {
+    transition: none;
+  }
+}

@@ -1,5 +1,5 @@
 from time import time
-from typing import Literal, Optional
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -63,7 +63,7 @@ async def remove(request: Request, nid: int):
 
 class ReportInput(BaseModel):
     project: int = Field(gt=0)
-    comment: Optional[int] = Field(None, gt=0)
+    comment: int = Field(gt=0)
     reason: Literal["스팸·광고", "욕설·괴롭힘", "개인정보 노출", "권리 침해", "기타"]
 
 
@@ -78,13 +78,10 @@ async def submit_report(
         project = await db.get(Project, data.project)
         if not project or project.deleted or not project.published:
             raise HTTPException(404)
-        if data.comment:
-            comment = await db.get(Comment, data.comment)
-            if not comment or comment.project != data.project or not comment.body:
-                raise HTTPException(404)
-            if comment.visitor == visitor:
-                raise HTTPException(403)
-        elif project.owner == visitor:
+        comment = await db.get(Comment, data.comment)
+        if not comment or comment.project != data.project or not comment.body:
+            raise HTTPException(404)
+        if comment.visitor == visitor:
             raise HTTPException(403)
         key = digest(f"{visitor}:{data.project}:{data.comment}")
         db.add(
@@ -118,7 +115,7 @@ async def reports(request: Request):
                 Comment.body,
             )
             .join(Project, Report.project == Project.id)
-            .outerjoin(Comment, Report.comment == Comment.id)
+            .join(Comment, Report.comment == Comment.id)
             .order_by(Report.created.desc(), Report.id.desc())
         )
         return rows.mappings().all()
@@ -132,18 +129,14 @@ async def reports(request: Request):
 async def resolve(request: Request, rid: int, action: Literal["dismiss", "hide"]):
     async with request.app.state.sessions.begin() as db:
         row = await db.get(Report, rid, with_for_update=True)
-        if not row or row.status != "접수":
+        if not row or not row.comment or row.status != "접수":
             raise HTTPException(409)
         if action == "dismiss":
             row.status = "반려"
             row.active_key = None
             return
-        if row.comment:
-            comment = await db.get(Comment, row.comment, with_for_update=True)
-            comment.body = ""
-        else:
-            project = await db.get(Project, row.project, with_for_update=True)
-            project.published = False
+        comment = await db.get(Comment, row.comment, with_for_update=True)
+        comment.body = ""
         await db.execute(
             update(Report)
             .where(

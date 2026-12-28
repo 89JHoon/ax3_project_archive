@@ -1,4 +1,6 @@
-from sqlalchemy import case, func, select, update
+from uuid import uuid4
+
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..domain.rules import Message, Parent
@@ -6,6 +8,7 @@ from .models import (
     Collaborator,
     Comment,
     CoverImage,
+    FeatureImage,
     Like,
     Notification,
     Project,
@@ -90,6 +93,13 @@ class ArchiveRepository:
                 "shared": owner is not None and p.owner != owner,
                 "details": details,
             }
+        images = (
+            select(FeatureImage.project, FeatureImage.id)
+            .where(FeatureImage.project.in_(result))
+            .order_by(FeatureImage.position)
+        )
+        for pid, key in await self.db.execute(images):
+            result[pid].setdefault("gallery", []).append(f"/api/features/{pid}/{key}")
         return result
 
     async def public_likes(self, token):
@@ -135,6 +145,14 @@ class ArchiveRepository:
         old = await self.db.get(Like, (pid, token))
         if old:
             await self.db.delete(old)
+            if token.startswith("guest:"):
+                await self.db.flush()
+                remaining = select(Like.project).where(Like.visitor == token).exists()
+                await self.db.execute(
+                    delete(Visitor)
+                    .where(Visitor.token == token, ~remaining)
+                    .execution_options(synchronize_session=False)
+                )
         else:
             self.db.add(Like(project=pid, visitor=token))
 
@@ -277,11 +295,31 @@ class ArchiveRepository:
             )
         ):
             return None
+        gallery = fields.pop("gallery", None)
         image = fields.pop("image", None)
         for k, v in fields.items():
             setattr(project, k, v)
         self.db.add(project)
         await self.db.flush()
+        if gallery is not None:
+            pid = project.id
+            rows = await self.db.scalars(
+                select(FeatureImage).where(FeatureImage.project == pid)
+            )
+            existing = {f"/api/features/{pid}/{row.id}": row for row in rows}
+            for position, item in enumerate(gallery):
+                if isinstance(item, str):
+                    if item not in existing:
+                        raise InvalidGallery
+                    existing.pop(item).position = position
+                else:
+                    self.db.add(
+                        FeatureImage(
+                            id=uuid4().hex, project=pid, position=position, data=item
+                        )
+                    )
+            for row in existing.values():
+                await self.db.delete(row)
         if image:
             project.cover = f"/api/covers/{project.id}"
             await self.db.merge(CoverImage(project=project.id, data=image))
@@ -359,3 +397,7 @@ class ArchiveRepository:
         )
         projects = (await self.db.execute(query)).mappings().all()
         return {"members": members, **counts, "projects": projects}
+
+
+class InvalidGallery(Exception):
+    pass

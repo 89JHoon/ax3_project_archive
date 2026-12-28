@@ -8,12 +8,14 @@ class LoginTests(ArchiveCase):
         c = self.client
         self.assertEqual(c.get("/archive").status_code, 200)
         c.cookies.set("ax", "legacy")
-        for data in [{"name": "fake", "like": True}, {"name": "fake", "body": "test"}]:
+        for data in [{"name": "fake", "body": "test"}]:
             self.assertEqual(c.post("/participate/1", json=data).status_code, 401)
         profile = {"track": "AX3", "role": "수강생", "name": "민수"}
         self.assertEqual(c.post("/auth/profile", json=profile).status_code, 401)
         self.assertFalse(google_login(c, "unique-account"))
-        self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 401)
+        self.assertEqual(
+            c.post("/participate/1", json={"body": "test"}).status_code, 401
+        )
         self.assertEqual(
             c.post("/auth/profile", json={**profile, "track": " "}).status_code, 422
         )
@@ -70,7 +72,9 @@ class LoginTests(ArchiveCase):
         )
         self.assertNotIn("fake", c.get("/archive").text)
         c.post("/auth/logout").raise_for_status()
-        self.assertEqual(c.post("/participate/1", json={"like": True}).status_code, 401)
+        self.assertEqual(
+            c.post("/participate/1", json={"body": "test"}).status_code, 401
+        )
         self.assertTrue(google_login(c, "unique-account"))
         self.assertEqual(c.get("/archive").json()["name"], "민수")
 

@@ -88,6 +88,14 @@ class Topic(Base):
     description = Column(String(300), nullable=False)
 
 
+class FeatureImage(Base):
+    __tablename__ = "feature_images"
+    id = Column(String, primary_key=True)
+    project = Column(ForeignKey("projects.id"), index=True, nullable=False)
+    position = Column(Integer, nullable=False)
+    data = Column(LargeBinary, nullable=False)
+
+
 class CoverImage(Base):
     __tablename__ = "cover_images"
     project = Column(ForeignKey("projects.id"), primary_key=True)

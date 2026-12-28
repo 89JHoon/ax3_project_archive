@@ -20,7 +20,9 @@ class CommunityTest(ArchiveCase):
         c = self.client
         h = self.admin_headers()
         payload = {"project": 1, "reason": "권리 침해"}
-        self.assertEqual(c.post("/reports", json=payload).status_code, 401)
+        self.assertEqual(
+            c.post("/reports", json={**payload, "comment": 1}).status_code, 401
+        )
         enroll(c, "신고자")
         author = self.other()
         enroll(author, "작성자")
@@ -37,10 +39,10 @@ class CommunityTest(ArchiveCase):
         self.assertNotIn("reporter", c.get(url, headers=h).json()[0])
         c.post(url + "/1/hide", headers=h).raise_for_status()
         self.assertEqual(c.get(url, headers=h).json()[0]["body"], "")
-        c.post("/reports", json=payload).raise_for_status()
+        self.assertEqual(c.post("/reports", json=payload).status_code, 422)
+        author.post("/participate/1", json={"body": "다른 댓글"}).raise_for_status()
+        c.post("/reports", json={**payload, "comment": 2}).raise_for_status()
         c.post(url + "/2/dismiss", headers=h).raise_for_status()
-        c.post("/reports", json=payload).raise_for_status()
-        c.post(url + "/3/hide", headers=h).raise_for_status()
-        self.assertNotIn(
+        self.assertIn(
             1, [i["project"]["id"] for i in c.get("/archive").json()["items"]]
         )

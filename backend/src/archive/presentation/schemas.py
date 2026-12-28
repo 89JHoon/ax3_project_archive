@@ -81,6 +81,8 @@ class Action(BaseModel):
 
 
 class Entry(BaseModel):
+    gallery: Optional[list[str]] = Field(None, max_length=5)
+
     @field_validator("title", "description", mode="before")
     @classmethod
     def nonempty(cls, value):
@@ -107,6 +109,7 @@ class Entry(BaseModel):
 
 
 class ProjectView(BaseModel):
+    gallery: list[str] = Field(default_factory=list)
     id: int
     title: str
     stage: int

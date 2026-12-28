@@ -539,3 +539,32 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.feature-files {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.feature-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.feature-file span {
+  width: 72px;
+  height: 48px;
+  background: center/contain no-repeat #edf2f8;
+  border-radius: 6px;
+}
+.feature-file button:first-of-type {
+  margin-left: auto;
+}
+.feature-file button {
+  padding: 7px;
+}
+.feature-file svg {
+  width: 17px;
+}
+.feature-file button:disabled {
+  opacity: 0.25;
+}
