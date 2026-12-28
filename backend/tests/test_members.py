@@ -116,3 +116,16 @@ class MemberTests(ArchiveCase):
             [r["action"] for r in admin.get(self.path + "events").json()],
             ["resume", "suspend", "edit"],
         )
+
+    def test_withdraw(self):
+        url = "/auth/withdraw"
+        data = {"confirm": "탈퇴"}
+        self.assertEqual(self.user.post(url, json=data).status_code, 403)
+        self.user.headers.update({"X-AX-Action": "withdraw"})
+        self.assertEqual(self.user.post(url, json={}).status_code, 422)
+        self.assertEqual(self.user.post(url, json=data).status_code, 204)
+        self.assertEqual(self.user.get("/me").status_code, 401)
+        self.assertIsNotNone(self.members()[0]["deleted_at"])
+        self.assertEqual(self.user.post(url, json=data).status_code, 401)
+        self.client.post(self.path + "restore").raise_for_status()
+        self.assertTrue(google_login(self.user, "회원"))

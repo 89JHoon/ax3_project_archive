@@ -113,6 +113,7 @@ export default function MyPage() {
                   }}
                 />
               )}
+              {editing && data.permission !== 'root' && <Withdrawal />}
             </div>
             {!editing && revision > 0 && (
               <p role="status" className="profile-saved">
@@ -157,5 +158,62 @@ export default function MyPage() {
         </>
       )}
     </main>
+  )
+}
+
+function Withdrawal() {
+  const [busy, lock] = useState(false)
+  const [error, warn] = useState('')
+  return (
+    <details className="mt-6 border-t border-slate-200 pt-4 text-sm">
+      <summary className="cursor-pointer text-rose-700">회원 탈퇴</summary>
+      <p className="my-3">
+        모든 기기에서 로그아웃되고 좋아요와 관리 권한은 복원되지 않아요. 댓글과 참여 프로젝트는
+        남으며 연결된 이름은 익명으로 바뀌어요. 본문과 직접 입력한 개인정보는 미리 지워 주세요. 30일
+        안에 운영진에게 복구를 요청할 수 있어요.
+      </p>
+      <form
+        className="flex flex-wrap gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const confirm = String(new FormData(e.currentTarget).get('confirm'))
+          if (
+            busy ||
+            confirm !== '탈퇴' ||
+            !window.confirm('정말 탈퇴할까요? 좋아요와 관리 권한은 즉시 사라져요.')
+          )
+            return
+          lock(true)
+          warn('')
+          try {
+            const r = await fetch('/api/auth/withdraw', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-AX-Action': 'withdraw' },
+              body: JSON.stringify({ confirm }),
+            })
+            if (!r.ok) throw Error()
+            window.location.replace('/')
+          } catch {
+            warn('탈퇴하지 못했어요. 로그인 상태를 확인해 주세요.')
+            lock(false)
+          }
+        }}
+      >
+        <label>
+          확인을 위해 ‘탈퇴’를 입력하세요
+          <input
+            className="mt-2 block w-full rounded-lg border bg-white p-2 text-slate-900"
+            name="confirm"
+            required
+            pattern="탈퇴"
+            autoComplete="off"
+          />
+        </label>
+        <button disabled={busy} className="self-end rounded-lg bg-rose-700 px-4 py-2 text-white">
+          탈퇴하기
+        </button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+    </details>
   )
 }

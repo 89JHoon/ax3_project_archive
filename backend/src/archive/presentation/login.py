@@ -12,6 +12,7 @@ from ..application.identity import (
     DuplicateOption,
     IdentityService,
     InvalidOption,
+    digest,
 )
 from ..application.members import change
 from ..infrastructure.identity import google_subject
@@ -210,6 +211,29 @@ async def complete(
         raise HTTPException(422, "등록된 트랙과 구분을 선택해 주세요.") from exc
     set_cookie(request, response, SESSION, value, ttl)
     return {"ready": True}
+
+
+class Withdrawal(BaseModel):
+    confirm: Literal["탈퇴"]
+
+
+@router.post("/auth/withdraw", status_code=204)
+async def withdraw(
+    data: Withdrawal,
+    request: Request,
+    response: Response,
+    svc: IdentityService = Depends(identity),
+):
+    if request.headers.get("x-ax-action") != "withdraw":
+        raise HTTPException(403)
+    async with svc.db.begin():
+        visitor = await svc.visitor(request.cookies.get(SESSION, ""))
+    if not visitor:
+        raise HTTPException(401)
+    status = await change(svc, digest(visitor), "delete", ("self", visitor))
+    if status != 204:
+        raise HTTPException(status)
+    response.delete_cookie(SESSION)
 
 
 @router.post("/auth/logout")

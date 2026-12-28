@@ -123,6 +123,7 @@ function managementHeaders(token: string): Record<string, string> {
   }
 }
 const actions = {
+  withdraw: '본인 탈퇴',
   edit: '정보 수정',
   suspend: '이용 정지',
   resume: '정지 해제',
@@ -396,6 +397,7 @@ export default function Admin() {
   )
   async function changeMember(m: Member, action: MemberAction, profile?: Record<string, string>) {
     const hint = {
+      withdraw: '',
       delete:
         '즉시 로그아웃되고 좋아요와 관리 권한이 사라져요. 댓글은 익명으로 유지되며 30일 뒤 회원 정보가 영구 삭제돼요.',
       restore: '일반 회원으로 복구합니다. 좋아요와 기존 관리 권한은 복원되지 않아요.',

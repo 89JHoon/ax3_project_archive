@@ -79,10 +79,11 @@ async def change(svc, uid, action, access, profile=None):
         if not s:
             return 404
         if (
-            token == actor
+            (token == actor and scope != "self")
+            or (scope == "self" and (token != actor or action != "delete"))
             or s.permission == "root"
             or (
-                scope != "root"
+                scope not in ("root", "self")
                 and (action in ("delete", "restore") or s.permission == "admin")
             )
         ):
@@ -126,7 +127,7 @@ async def change(svc, uid, action, access, profile=None):
             MemberEvent(
                 member=uid,
                 actor=digest(actor) if actor else "key",
-                action=action,
+                action="withdraw" if scope == "self" else action,
                 created=now,
             )
         )
