@@ -18,6 +18,7 @@ from src.archive.domain.rules import (
     WrongThread,
 )
 from src.archive.infrastructure.database import build_engine, initialize
+from src.archive.presentation.limits import WriteLimits
 from src.archive.presentation.routes import router
 from src.config import Settings
 
@@ -60,6 +61,24 @@ def create_app(settings: Optional[Settings] = None):
         openapi_url=None if config.production else "/openapi.json",
     )
     app.state.settings = config
+    app.state.limits = WriteLimits()
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get(
+            "sec-fetch-site"
+        ) in ("cross-site", "same-site"):
+            return JSONResponse(
+                {"detail": "사이트에서 다시 요청해 주세요."}, status_code=403
+            )
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path.startswith(
+            ("/manage", "/auth", "/admin", "/me", "/notifications")
+        ):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     app.include_router(router)
 
     @app.get("/health")

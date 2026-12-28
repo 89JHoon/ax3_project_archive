@@ -42,11 +42,17 @@ async def archive(
 
 @router.post("/participate/{pid}")
 async def participate(
+    request: Request,
     pid: int,
     a: Action,
     visitor: str = Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
+    if visitor:
+        limits = request.app.state.limits
+        limits.check((visitor, "like" if a.like else "post"), 40 if a.like else 12)
+        if not a.like and a.body.strip():
+            limits.check((visitor, pid, a.parent, " ".join(a.body.split())), 1, 15)
     await svc.participate(pid, visitor, **a.model_dump())
     return True
 
@@ -162,11 +168,14 @@ async def cover(pid: int, svc: ArchiveService = Depends(service)):
 
 @router.patch("/comments/{cid}", status_code=204)
 async def edit_comment(
+    request: Request,
     cid: int,
     data: CommentEdit,
     visitor=Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
+    if visitor:
+        request.app.state.limits.check((visitor, "edit"), 20)
     async with svc.db.begin():
         if not await svc.repo.change_comment(cid, visitor, data.body, False):
             raise HTTPException(403)

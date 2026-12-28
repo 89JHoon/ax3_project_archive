@@ -143,6 +143,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ like, ...(like ? {} : { body, parent, category }) }),
       })
+      if (r.status === 429) {
+        warn(
+          '반복 요청이 감지됐어요. ' +
+            (r.headers.get('Retry-After') || '60') +
+            '초 후 다시 시도해 주세요.',
+        )
+        return
+      }
       if (r.status === 401) {
         identify('')
         ask({ pid, like })

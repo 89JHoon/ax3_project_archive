@@ -196,6 +196,10 @@ export default function Discussion({
         headers: { 'Content-Type': 'application/json' },
         body: remove ? undefined : JSON.stringify({ body: draft }),
       })
+      if (res.status === 429) {
+        alert('수정 요청이 많아요. 잠시 후 다시 시도해 주세요.')
+        return
+      }
       if (!res.ok) throw Error()
       if (parent === id) reply(0)
       edit(0)
