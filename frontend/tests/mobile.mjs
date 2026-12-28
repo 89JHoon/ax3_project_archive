@@ -58,7 +58,7 @@ const fixtures = {
     profile: member,
     authenticated: true,
     memberCode: '1234567890',
-    options: { track: [member.track], role: [member.role] },
+    options: { track: [member.track], role: [member.role, '초청 전문가'] },
   },
   'admin/token': { access_token: 'fixture' },
   manage: items.map(({ project }) => ({ project, names: [] })),
@@ -88,6 +88,11 @@ try {
     if (url.origin !== origin) return route.abort()
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const key = url.pathname.slice(5)
+    if (key === 'manage/students/' + member.id + '/approve') {
+      assert.equal(url.searchParams.get('requested'), '매니저')
+      fixtures['manage/students'] = [{ ...member, permission: 'root', role: '매니저' }]
+      return route.fulfill({ status: 204 })
+    }
     if (key === 'participate/1' && route.request().postDataJSON().like) {
       items[0].liked = !items[0].liked
       return route.fulfill({ json: true })
@@ -172,6 +177,13 @@ try {
         await page.getByRole('button', { name: '취소' }).click()
         await edit.click()
         assert.notEqual(await input.inputValue(), '취소할이름')
+        const roleSelect = page.locator('select[name=role]')
+        const trackSelect = page.locator('select[name=track]')
+        await roleSelect.selectOption('초청 전문가')
+        assert.ok(await trackSelect.isDisabled())
+        await check('초청 전문가')
+        await roleSelect.selectOption(member.role)
+        assert.equal(await trackSelect.inputValue(), member.track)
         await check('profile editor')
         if (process.env.PROFILE_PREVIEW && width === 375)
           await page.screenshot({ path: process.env.PROFILE_PREVIEW, fullPage: true })
@@ -362,6 +374,16 @@ try {
     await check('editor')
     console.log(width, 'checked')
   }
+  fixtures['manage/students'] = [
+    { ...member, permission: 'root', pending_role: '매니저', can_self_approve: true },
+  ]
+  await page.goto(origin + '/admin')
+  await page.getByText('로그인한 계정으로 관리하기').click()
+  await page.locator('nav').getByText('회원 관리').click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByText('내 구분 승인', { exact: true }).click()
+  await page.getByText('AX3 · 매니저', { exact: true }).waitFor()
+  assert.equal(await page.getByText('내 구분 승인', { exact: true }).count(), 0)
   fixtures.archive.name = ''
   items[0].liked = false
   await page.goto(origin + '/projects/1')

@@ -80,7 +80,12 @@ export default function MyPage() {
                 </span>
                 <div>
                   <p>
-                    <span>{data.track}</span> · {data.role}
+                    {data.track && (
+                      <>
+                        <span>{data.track}</span> ·{' '}
+                      </>
+                    )}
+                    {data.role}
                   </p>
                   <h1>{data.name}님의 활동</h1>
                 </div>

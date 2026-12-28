@@ -13,6 +13,8 @@ def digest(value):
     return sha256(value.encode()).hexdigest()
 
 
+REVIEW_ROLES = ("매니저", "튜터")
+EXPERT_ROLE = "초청 전문가"
 VERSION = "2026-12-28"
 
 
@@ -80,11 +82,19 @@ class IdentityService:
             else None,
         }
 
-    async def members(self):
+    async def members(self, actor=None):
+        actor_id = digest(actor) if actor else None
         for row in await self.repo.students():
             data = dict(row)
             data["name"] = data.pop("original_name") or data["name"]
             data["id"] = digest(data.pop("visitor"))
+            data["can_self_approve"] = (
+                data["id"] == actor_id
+                and data["permission"] == "root"
+                and data["pending_role"] in REVIEW_ROLES
+                and not data["suspended"]
+                and data["deleted_at"] is None
+            )
             yield data
 
     async def name_history(self, member_id):
@@ -149,14 +159,14 @@ class IdentityService:
                     role not in options["role"]
                     and not (profile and role == profile.role)
                 ) or (
-                    track not in options["track"]
+                    role != EXPERT_ROLE
+                    and track not in options["track"]
                     and not (profile and track == profile.track)
                 ):
                     raise InvalidOption
                 requested = (
                     role
-                    if role in ("매니저", "튜터")
-                    and (not profile or profile.role != role)
+                    if role in REVIEW_ROLES and (not profile or profile.role != role)
                     else None
                 )
                 if requested:

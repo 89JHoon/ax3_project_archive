@@ -72,6 +72,11 @@ class LoginSession(Base):
     expires = Column(Integer, nullable=False, index=True)
 
 
+class AppliedMigration(Base):
+    __tablename__ = "archive_migrations"
+    name = Column(String, primary_key=True)
+
+
 class ProfileOption(Base):
     __tablename__ = "profile_options"
     id = Column(Integer, primary_key=True)

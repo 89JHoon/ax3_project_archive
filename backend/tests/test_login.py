@@ -44,6 +44,7 @@ class LoginTests(ArchiveCase):
         self.assertIsNone(member.pop("pending_role"))
         self.assertFalse(member.pop("suspended"))
         self.assertIsNone(member.pop("deleted_at"))
+        self.assertFalse(member.pop("can_self_approve"))
         self.assertEqual(member, profile)
         public = self.other().get("/archive").json()
         self.assertIsNone(public["track"])
@@ -87,10 +88,46 @@ class LoginTests(ArchiveCase):
             response = self.client.post("/auth/google", json={"credential": "bad"})
         self.assertEqual(response.status_code, 401)
 
+    def test_invited_expert_without_track(self):
+        c = self.client
+        google_login(c, "outside")
+        data = {
+            "name": "초청인",
+            "role": "초청 전문가",
+            "terms": "2026-12-28",
+            "privacy": "2026-12-28",
+        }
+        c.post("/auth/profile", json=data).raise_for_status()
+        result = c.get("/auth/profile").json()
+        self.assertEqual(result["profile"]["track"], "")
+        self.assertEqual(result["profile"]["role"], "초청 전문가")
+        self.assertIsNone(result["pendingRole"])
+        self.assertEqual(c.get("/manage").status_code, 403)
+        self.assertEqual(
+            c.post("/auth/profile", json={**data, "role": "수강생"}).status_code, 422
+        )
+        c.post("/participate/1", json={"body": "응원합니다"}).raise_for_status()
+        post = next(
+            i for i in c.get("/archive").json()["items"] if i["project"]["id"] == 1
+        )["comments"][0]
+        self.assertEqual(post["role"], "초청 전문가")
+        self.assertFalse(post["track"])
+        h = self.admin_headers()
+        self.assertFalse(c.get("/manage/roster", headers=h).json())
+        c.request(
+            "DELETE",
+            "/manage/options",
+            headers=h,
+            json={"kind": "role", "label": "초청 전문가"},
+        ).raise_for_status()
+        self.assertNotIn(
+            "초청 전문가", self.other().get("/auth/profile").json()["options"]["role"]
+        )
+
     def test_options_and_permissions(self):
         client = self.client
         opts = client.get("/auth/profile").json()["options"]
-        self.assertEqual(opts["role"], ["매니저", "튜터", "수강생"])
+        self.assertEqual(opts["role"], ["매니저", "튜터", "수강생", "초청 전문가"])
         headers = self.admin_headers()
         for kind, label in [("track", "테스트 트랙"), ("role", "멘토")]:
             data = {"kind": kind, "label": label}

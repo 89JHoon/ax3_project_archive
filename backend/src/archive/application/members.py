@@ -16,7 +16,7 @@ from ..infrastructure.models import (
     Student,
     Visitor,
 )
-from .identity import digest
+from .identity import EXPERT_ROLE, REVIEW_ROLES, digest
 
 WINDOW = 30 * 86400
 
@@ -80,7 +80,14 @@ async def change(svc, uid, action, access, profile=None, requested=None):
         )
         if not s:
             return 404
-        if (
+        self_approval = (
+            scope == "root"
+            and s.permission == "root"
+            and token == actor
+            and action == "approve"
+            and requested in REVIEW_ROLES
+        )
+        if not self_approval and (
             (token == actor and scope != "self")
             or (scope == "self" and (token != actor or action != "delete"))
             or s.permission == "root"
@@ -110,7 +117,8 @@ async def change(svc, uid, action, access, profile=None, requested=None):
         elif action == "edit":
             options = await svc.repo.options()
             if not profile or any(
-                getattr(profile, k) != getattr(s, k)
+                not (k == "track" and profile.role == EXPERT_ROLE)
+                and getattr(profile, k) != getattr(s, k)
                 and getattr(profile, k) not in options[k]
                 for k in ("track", "role")
             ):

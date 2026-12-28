@@ -1066,6 +1066,10 @@ h3 {
   background: #eef1f5;
   color: #475569;
 }
+.role-badge[data-role='초청 전문가'] {
+  background: #fff1d6;
+  color: #884509;
+}
 .role-badge[data-role='수강생'] {
   background: #eaf2ff;
   color: #2658a5;
