@@ -1688,3 +1688,90 @@ body:has(.student-work[open]) {
     transition: none;
   }
 }
+.gallery-expand {
+  position: absolute;
+  inset: 0;
+  cursor: zoom-in;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 12px;
+  color: white;
+}
+.gallery-expand:focus-visible {
+  outline-offset: -4px;
+}
+.gallery-expand svg,
+.viewer-close {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 50%;
+  background: rgb(10 20 38 / 78%);
+  color: white;
+}
+html:has(.image-viewer[open]) {
+  overflow: hidden;
+}
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: white;
+  touch-action: pan-y pinch-zoom;
+}
+.image-viewer[open] {
+  display: grid;
+  place-items: center;
+}
+.image-viewer::backdrop {
+  background: rgb(4 10 22 / 96%);
+}
+.viewer-close {
+  position: absolute;
+  right: 16px;
+  top: max(12px, env(safe-area-inset-top));
+  background: #ffffff20;
+}
+.image-viewer .cover,
+.viewer-feature {
+  width: 100%;
+  height: calc(100dvh - 144px);
+  background: center/contain no-repeat;
+}
+.image-viewer .custom-cover {
+  --cover-fit: contain;
+}
+.image-viewer .cover:not(.custom-cover) {
+  background-image: url(/design.png);
+  background-size: 314.75% auto;
+  height: auto;
+  width: min(100%, calc((100dvh - 144px) * 488 / 338));
+}
+.image-viewer .project-gallery-controls {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  background: #ffffff20;
+  gap: 14px;
+  font-size: 15px;
+}
+.image-viewer .project-gallery-controls button {
+  width: 48px;
+  height: 48px;
+}
+.image-viewer .project-gallery-controls svg {
+  width: 24px;
+}
+.image-viewer button:hover,
+.gallery-expand:hover svg {
+  color: white;
+  background-color: #4058db;
+}

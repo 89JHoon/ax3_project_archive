@@ -52,7 +52,7 @@ function Cover({ item }: { item: Item }) {
   const { cover, title } = item.project
   return (
     <div
-      className="cover"
+      className={cover.length === 1 ? 'cover' : 'cover custom-cover'}
       role="img"
       aria-label={title}
       style={
@@ -60,7 +60,7 @@ function Cover({ item }: { item: Item }) {
           ? { backgroundPosition: ['2.2%', '51.3%', '97.4%'][+cover] + ' 63.85%' }
           : {
               backgroundImage: 'url("' + cover + '")',
-              backgroundSize: 'cover',
+              backgroundSize: 'var(--cover-fit, cover)',
               backgroundPosition: 'center',
             }
       }
