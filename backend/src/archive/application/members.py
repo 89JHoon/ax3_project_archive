@@ -12,6 +12,7 @@ from ..infrastructure.models import (
     Notification,
     Project,
     ProjectDetails,
+    Report,
     Student,
     Visitor,
 )
@@ -51,6 +52,7 @@ async def purge_expired(db):
         v = s.visitor
         uid = digest(v)
         await db.execute(delete(LoginSession).where(LoginSession.subject == s.subject))
+        await db.execute(delete(Report).where(Report.reporter == v))
         await db.execute(delete(NameChange).where(NameChange.visitor == v))
         await db.execute(delete(Notification).where(Notification.recipient == v))
         await db.execute(delete(MemberEvent).where(MemberEvent.member == uid))
@@ -64,7 +66,7 @@ async def purge_expired(db):
         await db.delete(s)
 
 
-async def change(svc, uid, action, access, profile=None):
+async def change(svc, uid, action, access, profile=None, requested=None):
     scope, actor = access
     db = svc.db
     async with db.begin():
@@ -79,10 +81,11 @@ async def change(svc, uid, action, access, profile=None):
         if not s:
             return 404
         if (
-            token == actor
+            (token == actor and scope != "self")
+            or (scope == "self" and (token != actor or action != "delete"))
             or s.permission == "root"
             or (
-                scope != "root"
+                scope not in ("root", "self")
                 and (action in ("delete", "restore") or s.permission == "admin")
             )
         ):
@@ -96,6 +99,14 @@ async def change(svc, uid, action, access, profile=None):
             account = await db.get(Visitor, token, with_for_update=True)
             account.name = s.original_name
             s.original_name = s.deleted_at = None
+        elif action in ("approve", "reject"):
+            if s.suspended or not s.pending_role or s.pending_role != requested:
+                return 409
+            if action == "approve":
+                if requested not in (await svc.repo.options())["role"]:
+                    return 422
+                s.role = requested
+            s.pending_role = None
         elif action == "edit":
             options = await svc.repo.options()
             if not profile or any(
@@ -105,9 +116,12 @@ async def change(svc, uid, action, access, profile=None):
             ):
                 return 422
             await svc.repo.rename(token, profile.name, now)
+            if s.role != profile.role:
+                s.pending_role = None
             s.track, s.role = profile.track, profile.role
         elif action == "delete":
             account = await db.get(Visitor, token, with_for_update=True)
+            s.pending_role = None
             s.original_name, account.name = account.name, "탈퇴한 회원"
             s.deleted_at, s.permission, s.suspended = now, "member", False
             await db.execute(delete(Like).where(Like.visitor == token))
@@ -126,7 +140,7 @@ async def change(svc, uid, action, access, profile=None):
             MemberEvent(
                 member=uid,
                 actor=digest(actor) if actor else "key",
-                action=action,
+                action="withdraw" if scope == "self" else action,
                 created=now,
             )
         )

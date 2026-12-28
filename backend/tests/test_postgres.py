@@ -44,7 +44,13 @@ class PostgresTest(unittest.TestCase):
             ).raise_for_status()
             client.post(
                 "/auth/profile",
-                json={"track": "AX3", "role": "수강생", "name": f"테스터{pid}"},
+                json={
+                    "terms": "2026-12-28",
+                    "privacy": "2026-12-28",
+                    "track": "AX3",
+                    "role": "수강생",
+                    "name": f"테스터{pid}",
+                },
             ).raise_for_status()
             code = client.get("/auth/profile").json()["memberCode"]
             uid = next(

@@ -6,6 +6,7 @@ from ..application.images import normalize_image
 from ..application.service import ArchiveService, InvalidMember, InvalidTopic
 from ..infrastructure.models import CoverImage
 from .auth import issue_token
+from .community import router as community_router
 from .login import current_visitor, full_manager, manager
 from .login import router as login_router
 from .schemas import (
@@ -20,6 +21,7 @@ from .schemas import (
 from .team import router as team_router
 
 router = APIRouter()
+router.include_router(community_router)
 router.include_router(login_router)
 router.include_router(team_router)
 router.post("/admin/token", tags=["admin"])(issue_token)
@@ -42,11 +44,17 @@ async def archive(
 
 @router.post("/participate/{pid}")
 async def participate(
+    request: Request,
     pid: int,
     a: Action,
     visitor: str = Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
+    if visitor:
+        limits = request.app.state.limits
+        limits.check((visitor, "like" if a.like else "post"), 40 if a.like else 12)
+        if not a.like and a.body.strip():
+            limits.check((visitor, pid, a.parent, " ".join(a.body.split())), 1, 15)
     await svc.participate(pid, visitor, **a.model_dump())
     return True
 
@@ -162,11 +170,14 @@ async def cover(pid: int, svc: ArchiveService = Depends(service)):
 
 @router.patch("/comments/{cid}", status_code=204)
 async def edit_comment(
+    request: Request,
     cid: int,
     data: CommentEdit,
     visitor=Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
+    if visitor:
+        request.app.state.limits.check((visitor, "edit"), 20)
     async with svc.db.begin():
         if not await svc.repo.change_comment(cid, visitor, data.body, False):
             raise HTTPException(403)

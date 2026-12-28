@@ -1,6 +1,7 @@
 'use client'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
+import { Announcements, ReportButton } from './Community'
 import NoticeBell from './NoticeBell'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
@@ -143,6 +144,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ like, ...(like ? {} : { body, parent, category }) }),
       })
+      if (r.status === 429) {
+        warn(
+          '반복 요청이 감지됐어요. ' +
+            (r.headers.get('Retry-After') || '60') +
+            '초 후 다시 시도해 주세요.',
+        )
+        return
+      }
       if (r.status === 401) {
         identify('')
         ask({ pid, like })
@@ -253,6 +262,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
       </header>
       {!projectId ? (
         <>
+          <Announcements />
           {show && (
             <section className="spot">
               <div className="copy">
@@ -438,12 +448,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               </div>
             </div>
           </section>
+          <ReportButton project={current.project.id} logged={!!name} />
           <ProjectDetails
             project={current.project}
             projects={items.map((i) => i.project)}
             topics={topics}
           />
           <Discussion
+            project={current.project.id}
             reload={() => load()}
             category={category}
             setCategory={setCategory}
@@ -459,8 +471,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           />
         </>
       )}
-      <footer>
-        AX AGENTIC AI　/　03 <a href="/admin">프로젝트 등록 ↗</a>
+      <footer className="flex-wrap gap-3">
+        AX AGENTIC AI　/　03 <Link href="/terms">이용약관</Link>
+        <Link href="/privacy">개인정보 처리방침</Link> <a href="/admin">프로젝트 등록 ↗</a>
       </footer>
       {error && (
         <button className="error" onClick={() => warn('')}>

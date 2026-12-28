@@ -55,5 +55,11 @@ def enroll(client, name):
     if not google_login(client, name):
         client.post(
             "/auth/profile",
-            json={"name": name, "track": "AX3", "role": "수강생"},
+            json={
+                "terms": "2026-12-28",
+                "privacy": "2026-12-28",
+                "name": name,
+                "track": "AX3",
+                "role": "수강생",
+            },
         ).raise_for_status()

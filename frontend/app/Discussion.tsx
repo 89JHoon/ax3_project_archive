@@ -1,3 +1,4 @@
+import { ReportButton } from './Community'
 import { useState, useEffect } from 'react'
 import {
   Send,
@@ -24,6 +25,7 @@ export type Comment = {
 }
 
 type Props = {
+  project: number
   reload: () => Promise<void>
   category: Category
   setCategory: (value: Category) => void
@@ -71,6 +73,7 @@ function groupThreads(comments: Comment[]) {
 }
 
 export default function Discussion({
+  project,
   reload,
   category,
   setCategory,
@@ -196,6 +199,10 @@ export default function Discussion({
         headers: { 'Content-Type': 'application/json' },
         body: remove ? undefined : JSON.stringify({ body: draft }),
       })
+      if (res.status === 429) {
+        alert('수정 요청이 많아요. 잠시 후 다시 시도해 주세요.')
+        return
+      }
       if (!res.ok) throw Error()
       if (parent === id) reply(0)
       edit(0)
@@ -251,6 +258,7 @@ export default function Discussion({
         ) : (
           <p>{c.body}</p>
         )}
+        {!c.mine && !c.deleted && <ReportButton project={project} comment={c.id} logged={!!name} />}
         {c.mine && !c.deleted && editing !== c.id && (
           <div className="flex gap-4 justify-end text-sm text-slate-500">
             <button

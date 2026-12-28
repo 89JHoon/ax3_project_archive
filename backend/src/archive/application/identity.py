@@ -13,6 +13,13 @@ def digest(value):
     return sha256(value.encode()).hexdigest()
 
 
+VERSION = "2026-12-28"
+
+
+class ConsentRequired(Exception):
+    pass
+
+
 class BlockedMember(Exception):
     pass
 
@@ -61,6 +68,8 @@ class IdentityService:
         return {
             "options": await self.repo.options(),
             "memberCode": digest(profile.visitor)[:10] if profile else None,
+            "pendingRole": profile.pending_role if profile else None,
+            "needsConsent": not profile or profile.consent_version != VERSION,
             "authenticated": bool(subject),
             "profile": {
                 "name": await self.repo.name(profile.visitor),
@@ -124,7 +133,7 @@ class IdentityService:
             raise DuplicateOption from exc
         return await self.repo.options()
 
-    async def complete(self, cookie, name, track, role):
+    async def complete(self, cookie, name, track, role, terms=None, privacy=None):
         profile = None
         try:
             async with self.db.begin():
@@ -132,6 +141,9 @@ class IdentityService:
                 if not subject:
                     raise UnknownVisitor
                 profile = await self.active_profile(subject)
+                needs_consent = not profile or profile.consent_version != VERSION
+                if needs_consent and not terms == privacy == VERSION:
+                    raise ConsentRequired
                 options = await self.repo.options()
                 if (
                     role not in options["role"]
@@ -141,6 +153,14 @@ class IdentityService:
                     and not (profile and track == profile.track)
                 ):
                     raise InvalidOption
+                requested = (
+                    role
+                    if role in ("매니저", "튜터")
+                    and (not profile or profile.role != role)
+                    else None
+                )
+                if requested:
+                    role = profile.role if profile and profile.role else "수강생"
                 if profile:
                     await self.repo.rename(profile.visitor, name, int(time()))
                     profile.track = track
@@ -149,6 +169,12 @@ class IdentityService:
                     await self.repo.register(
                         subject, token_urlsafe(32), name, track, role
                     )
+                await self.db.flush()
+                account = await self.repo.profile(subject)
+                account.pending_role = requested
+                if needs_consent:
+                    account.consent_version = VERSION
+                    account.consent_at = int(time())
         except IntegrityError:
             if profile is not None or not await self.active_profile(subject):
                 raise

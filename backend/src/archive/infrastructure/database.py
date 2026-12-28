@@ -84,6 +84,9 @@ def ensure_schema(connection):
         connection.execute(text("ALTER TABLE projects ADD COLUMN owner VARCHAR"))
     student_columns = {c["name"] for c in inspect(connection).get_columns("students")}
     for field, definition in (
+        ("pending_role", "VARCHAR(80)"),
+        ("consent_version", "VARCHAR(20)"),
+        ("consent_at", "INTEGER"),
         ("suspended", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("deleted_at", "INTEGER"),
         ("original_name", "VARCHAR"),

@@ -35,6 +35,18 @@ const items = projects.map((project) => ({
 }))
 const student = { name: '김수아', student_id: 'a'.repeat(32), tasks: '검색 구현' }
 const fixtures = {
+  announcements: [{ id: 1, title: '테스트 공지', body: '오픈 전 확인', updated: 1800000000 }],
+  'manage/reports': [
+    {
+      id: 1,
+      project: 1,
+      title: '작품',
+      reason: '스팸·광고',
+      status: '접수',
+      published: true,
+      created: 1800000000,
+    },
+  ],
   'manage/roster': [
     { id: student.student_id, name: student.name, track: member.track, hint: '123456' },
   ],
@@ -175,6 +187,8 @@ try {
       }
       if (path === '/') {
         assert.equal(await page.locator('.gallery .project-team').first().innerText(), expectedTeam)
+        await page.getByText('테스트 공지', { exact: true }).click()
+        await page.getByText('오픈 전 확인').waitFor()
         const nav = page.locator('.topic-tabs')
         await nav.evaluate((el) => el.scrollIntoView({ block: 'center' }))
         const top = await nav.evaluate((el) => el.getBoundingClientRect().top)
@@ -225,6 +239,10 @@ try {
         assert.equal(await heart.locator('span').innerText(), items[0].liked ? '1,234' : '0')
         if (process.env.LIKE_PREVIEW && [375, 430].includes(width))
           await page.locator('.actions').screenshot({ path: '/private/tmp/like-' + width + '.png' })
+        await page.getByRole('button', { name: '프로젝트 신고' }).click()
+        await page.getByLabel('프로젝트 신고 사유').selectOption('권리 침해')
+        await page.getByRole('button', { name: '신고 접수' }).click()
+        await page.getByText('신고를 접수했어요.').waitFor()
         const visit = page.locator('.detail .visit')
         if (site) {
           assert.equal(await visit.getAttribute('href'), site)
@@ -272,6 +290,12 @@ try {
     await page.getByText('열기', { exact: true }).click()
     await page.locator('.metrics').waitFor()
     await check('dashboard')
+    await page.locator('nav').getByText('공지사항').click()
+    await page.getByLabel('공지 제목').fill('신규 공지')
+    await check('공지사항')
+    await page.locator('nav').getByText('신고 관리').click()
+    await page.getByRole('button', { name: '프로젝트 비공개' }).waitFor()
+    await check('신고 관리')
     for (const tab of ['회원 관리', '주제 관리', '프로젝트']) {
       await page.locator('nav').getByText(tab, { exact: true }).click()
       await page.locator('.project-row').first().waitFor()

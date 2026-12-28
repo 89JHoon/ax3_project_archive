@@ -7,7 +7,13 @@ from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from ..application.identity import DuplicateOption, IdentityService, InvalidOption
+from ..application.identity import (
+    ConsentRequired,
+    DuplicateOption,
+    IdentityService,
+    InvalidOption,
+    digest,
+)
 from ..application.members import change
 from ..infrastructure.identity import google_subject
 from ..infrastructure.models import MemberEvent
@@ -33,6 +39,11 @@ class Profile(Member):
     role: str = Field(min_length=1, max_length=80)
 
 
+class Signup(Profile):
+    terms: Optional[str] = None
+    privacy: Optional[str] = None
+
+
 class Option(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     kind: Literal["track", "role"]
@@ -54,6 +65,7 @@ class Access(BaseModel):
 
 
 class ManagedMember(Member):
+    pending_role: Optional[str]
     suspended: bool
     deleted_at: Optional[int]
     permission: Literal["member", "own", "admin", "root"]
@@ -178,19 +190,51 @@ async def add_option(option: Option, svc: IdentityService = Depends(identity)):
 
 @router.post("/auth/profile")
 async def complete(
-    data: Profile,
+    data: Signup,
     request: Request,
     response: Response,
     svc: IdentityService = Depends(identity),
 ):
     try:
         value, ttl, _ = await svc.complete(
-            request.cookies.get(SESSION, ""), data.name, data.track, data.role
+            request.cookies.get(SESSION, ""),
+            data.name,
+            data.track,
+            data.role,
+            data.terms,
+            data.privacy,
         )
+    except ConsentRequired as exc:
+        raise HTTPException(
+            422, "현재 약관과 개인정보 수집·이용에 동의해 주세요."
+        ) from exc
     except InvalidOption as exc:
         raise HTTPException(422, "등록된 트랙과 구분을 선택해 주세요.") from exc
     set_cookie(request, response, SESSION, value, ttl)
     return {"ready": True}
+
+
+class Withdrawal(BaseModel):
+    confirm: Literal["탈퇴"]
+
+
+@router.post("/auth/withdraw", status_code=204)
+async def withdraw(
+    data: Withdrawal,
+    request: Request,
+    response: Response,
+    svc: IdentityService = Depends(identity),
+):
+    if request.headers.get("x-ax-action") != "withdraw":
+        raise HTTPException(403)
+    async with svc.db.begin():
+        visitor = await svc.visitor(request.cookies.get(SESSION, ""))
+    if not visitor:
+        raise HTTPException(401)
+    status = await change(svc, digest(visitor), "delete", ("self", visitor))
+    if status != 204:
+        raise HTTPException(status)
+    response.delete_cookie(SESSION)
 
 
 @router.post("/auth/logout")
@@ -233,14 +277,17 @@ async def name_history(member_id: str, svc: IdentityService = Depends(identity))
 @router.post("/manage/students/{member_id}/{action}", status_code=204)
 async def manage_student(
     member_id: str,
-    action: Literal["edit", "suspend", "resume", "delete", "restore"],
+    action: Literal[
+        "edit", "suspend", "resume", "delete", "restore", "approve", "reject"
+    ],
     profile: Optional[Profile] = None,
+    requested: Optional[str] = None,
     access=Depends(manager),
     svc: IdentityService = Depends(identity),
 ):
     if access[0] == "own":
         raise HTTPException(403)
-    status = await change(svc, member_id, action, access, profile)
+    status = await change(svc, member_id, action, access, profile, requested)
     if status != 204:
         raise HTTPException(status)
 

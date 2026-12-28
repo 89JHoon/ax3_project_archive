@@ -1,5 +1,6 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
+import { Announcements, Reports } from '../Community'
 import TeamAccess from './TeamAccess'
 import Dashboard from './Dashboard'
 import Moderation from './Moderation'
@@ -50,6 +51,7 @@ type RecordItem = {
 }
 const labels = { member: '일반 회원', own: '본인 프로젝트 관리', admin: '전체 관리자' }
 type Member = {
+  pending_role?: string | null
   suspended: boolean
   deleted_at: number | null
   name: string
@@ -123,6 +125,9 @@ function managementHeaders(token: string): Record<string, string> {
   }
 }
 const actions = {
+  approve: '구분 승인',
+  reject: '구분 반려',
+  withdraw: '본인 탈퇴',
   edit: '정보 수정',
   suspend: '이용 정지',
   resume: '정지 해제',
@@ -173,6 +178,21 @@ function MemberTools({
         <button type="button" onClick={history} aria-expanded={!!logs}>
           관리 이력
         </button>
+        {m.pending_role && !m.suspended && (
+          <>
+            <strong>{m.pending_role} 승인 대기</strong>
+            {allowed && (
+              <>
+                <button type="button" onClick={() => onChange('approve')}>
+                  승인
+                </button>
+                <button type="button" onClick={() => onChange('reject')}>
+                  반려
+                </button>
+              </>
+            )}
+          </>
+        )}
         {allowed &&
           (!m.deleted_at ? (
             <>
@@ -385,10 +405,13 @@ export default function Admin() {
   function status(m: Member) {
     return m.deleted_at ? '회원 휴지통' : m.suspended ? '이용 정지' : '활동 중'
   }
-  const groups = ['활동 중', '이용 정지', '회원 휴지통']
+  function inGroup(m: Member, g: string) {
+    return g === '승인 대기' ? !!m.pending_role && status(m) === '활동 중' : status(m) === g
+  }
+  const groups = ['활동 중', '승인 대기', '이용 정지', '회원 휴지통']
   const matches = students.filter(
     (m) =>
-      status(m) === group &&
+      inGroup(m, group) &&
       [m.name, m.track, m.role, m.id.slice(0, 10)]
         .join(' ')
         .toLowerCase()
@@ -396,6 +419,9 @@ export default function Admin() {
   )
   async function changeMember(m: Member, action: MemberAction, profile?: Record<string, string>) {
     const hint = {
+      approve: m.pending_role + ' 자격을 확인했나요? 관리 권한은 추가되지 않아요.',
+      reject: '기존 구분은 유지돼요.',
+      withdraw: '',
       delete:
         '즉시 로그아웃되고 좋아요와 관리 권한이 사라져요. 댓글은 익명으로 유지되며 30일 뒤 회원 정보가 영구 삭제돼요.',
       restore: '일반 회원으로 복구합니다. 좋아요와 기존 관리 권한은 복원되지 않아요.',
@@ -413,11 +439,20 @@ export default function Admin() {
     lock(true)
     try {
       const headers = managementHeaders(token)
-      const result = await fetch('/api/manage/students/' + m.id + '/' + action, {
-        method: 'POST',
-        headers,
-        body: profile ? JSON.stringify(profile) : undefined,
-      })
+      const result = await fetch(
+        '/api/manage/students/' +
+          m.id +
+          '/' +
+          action +
+          (['approve', 'reject'].includes(action)
+            ? '?requested=' + encodeURIComponent(m.pending_role || '')
+            : ''),
+        {
+          method: 'POST',
+          headers,
+          body: profile ? JSON.stringify(profile) : undefined,
+        },
+      )
       if (!result.ok) {
         notify(
           result.status === 410
@@ -652,6 +687,8 @@ export default function Admin() {
                         '프로젝트',
                         '휴지통',
                         '댓글 관리',
+                        '공지사항',
+                        '신고 관리',
                         '주제 관리',
                         '회원 관리',
                         '프로필 설정',
@@ -672,6 +709,8 @@ export default function Admin() {
                   ))}
                 </nav>
               )}
+              {tab === '공지사항' && <Announcements headers={managementHeaders(token)} />}
+              {tab === '신고 관리' && <Reports headers={managementHeaders(token)} />}
               {tab === '대시보드' && <Dashboard token={token} topics={topics} />}
               {tab === '회원 관리' && (
                 <>
@@ -690,7 +729,7 @@ export default function Admin() {
                             setKeyword('')
                           }}
                         >
-                          {g} <b>{students.filter((m) => status(m) === g).length}</b>
+                          {g} <b>{students.filter((m) => inGroup(m, g)).length}</b>
                         </button>
                       ))}
                     </div>
