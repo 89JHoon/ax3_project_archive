@@ -45,14 +45,17 @@ const terms = [
   ],
 ]
 export default function Policy({ isPrivacy = false }: { isPrivacy?: boolean }) {
-  const contact = process.env.ARCHIVE_CONTACT
+  const contact = process.env.ARCHIVE_CONTACT?.trim()
+  const processing = process.env.ARCHIVE_PROCESSING_NOTICE?.trim()
   return (
     <main className="mx-auto max-w-3xl! py-10 leading-7">
       <Link href="/" className="font-bold text-indigo-700">
         ← AX³ 프로젝트 아카이브
       </Link>
       <h1 className="mt-9! text-3xl!">{isPrivacy ? '개인정보 처리방침' : '서비스 이용약관'}</h1>
-      <p className="mb-7 text-sm text-slate-500">테스트 서비스 · 버전 2026-12-28</p>
+      <p className="mb-7 text-sm text-slate-500">
+        {contact && processing ? '시행일 2026-12-28' : '테스트 서비스 · 버전 2026-12-28'}
+      </p>
       {(isPrivacy ? privacy : terms).map(([title, body], i) => (
         <section key={title} className="border-t border-slate-200 py-5">
           <h2 className="mb-2 text-lg!">
@@ -66,7 +69,7 @@ export default function Policy({ isPrivacy = false }: { isPrivacy?: boolean }) {
         {contact || 'AX3 과정 운영진에게 문의해 주세요. 정식 운영자와 연락처는 확정 전입니다.'}
         {isPrivacy && (
           <p>
-            {process.env.ARCHIVE_PROCESSING_NOTICE ||
+            {processing ||
               '정식 오픈 전 외부 서비스별 처리 국가, 이전 항목·방법·시점, 보관 기간 및 문의처 확인이 필요합니다.'}
           </p>
         )}
