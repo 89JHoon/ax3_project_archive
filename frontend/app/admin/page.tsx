@@ -8,6 +8,7 @@ import Image from 'next/image'
 import { projectLinks } from '../ProjectLinks'
 import TeamFields from './TeamFields'
 import TeamEditor from './TeamEditor'
+import FeatureImages from './FeatureImages'
 import CoverField from './CoverField'
 import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
@@ -41,6 +42,7 @@ type RecordItem = {
     team_name: string | null
     description: string
     cover: string
+    gallery?: string[]
     link: string | null
     shared: boolean
     deleted: boolean
@@ -555,12 +557,16 @@ export default function Admin() {
           headers,
           body: JSON.stringify({
             ...Object.fromEntries(data),
+            gallery: JSON.parse(String(data.get('gallery') || '[]')),
             details,
             published: data.has('published'),
           }),
         })
         checkAuth(r)
-        if (r.status === 413) throw Error('이미지가 너무 커요.')
+        if (r.status === 413)
+          throw Error(
+            '한 번에 올리는 이미지 용량이 너무 커요. 파일을 줄이거나 나눠서 저장해 주세요.',
+          )
         if (r.status === 422) {
           const detail = (await r.json()).detail
           if (typeof detail === 'string') throw Error(detail)
@@ -998,6 +1004,7 @@ export default function Admin() {
                       />
                     </label>
                     <CoverField existing={p?.cover} />
+                    <FeatureImages existing={p?.gallery} published={p?.published} />
                     <TeamEditor token={token} initial={p?.details?.members} />
                     <p>기술 스택과 주요 기능은 한 줄에 하나씩 입력해 주세요.</p>
                     <label>

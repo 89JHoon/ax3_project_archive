@@ -7,7 +7,7 @@ type Notice = { id: number; title: string; body: string; updated: number }
 type Report = {
   id: number
   project: number
-  comment: number | null
+  comment: number
   title: string
   body: string | null
   status: string
@@ -136,14 +136,14 @@ export function ReportButton({
   logged,
 }: {
   project: number
-  comment?: number
+  comment: number
   logged: boolean
 }) {
   const [open, toggle] = useState(false)
   const [message, notify] = useState('')
   const [busy, lock] = useState(false)
   const [done, finish] = useState(false)
-  const title = comment ? '댓글 신고' : '프로젝트 신고'
+  const title = '댓글 신고'
   return (
     <div className="report-box">
       {!done && (
@@ -174,7 +174,7 @@ export function ReportButton({
                     r.status === 429
                       ? '신고가 많아요. 1분 뒤 다시 시도해 주세요.'
                       : r.status === 403
-                        ? '본인 글이나 작품은 신고할 수 없어요.'
+                        ? '본인 댓글은 신고할 수 없어요.'
                         : '로그인과 게시 상태를 확인해 주세요.',
                   )
               } catch {
@@ -231,9 +231,7 @@ export function Reports({ headers }: { headers: Record<string, string> }) {
       !confirm(
         action === 'dismiss'
           ? '조치 없이 반려할까요?'
-          : row.comment
-            ? '댓글 본문이 삭제되며 답글은 유지돼요. 처리할까요?'
-            : '작품이 비공개로 전환돼요. 처리할까요?',
+          : '댓글 본문이 삭제되며 답글은 유지돼요. 처리할까요?',
       )
     )
       return
@@ -270,15 +268,13 @@ export function Reports({ headers }: { headers: Record<string, string> }) {
           <small>
             {date(r.created)} · {r.reason} · {r.status}
           </small>
-          <h2 className="text-lg!">
-            {r.title} · {r.comment ? '댓글' : '프로젝트'}
-          </h2>
+          <h2 className="text-lg!">{r.title} · 댓글</h2>
           {r.comment && <p>{r.body || '삭제된 댓글'}</p>}
           {r.published && (
             <Link
               className="underline"
               target="_blank"
-              href={'/projects/' + r.project + (r.comment ? '#comment-' + r.comment : '')}
+              href={'/projects/' + r.project + '#comment-' + r.comment}
             >
               원문 확인 ↗
             </Link>
@@ -289,7 +285,7 @@ export function Reports({ headers }: { headers: Record<string, string> }) {
                 반려
               </button>
               <button disabled={busy} className="text-rose-700" onClick={() => resolve(r, 'hide')}>
-                {r.comment ? '댓글 삭제' : '프로젝트 비공개'}
+                댓글 삭제
               </button>
             </div>
           )}

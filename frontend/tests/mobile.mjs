@@ -20,6 +20,7 @@ const projects = [1, 2].map((id) => ({
   title: '모바일 테스트 프로젝트',
   description: '소개입니다.',
   cover: '0',
+  gallery: ['/design.png'],
   team: 2,
   team_name: '프로젝트팀',
   stage: id,
@@ -31,7 +32,7 @@ const items = projects.map((project) => ({
   project,
   likes: 0,
   liked: false,
-  comments: [{ ...member, body: '질문입니다', category: 'question', id: 1, mine: true }],
+  comments: [{ ...member, body: '질문입니다', category: 'question', id: 1, mine: false }],
 }))
 const student = { name: '김수아', student_id: 'a'.repeat(32), tasks: '검색 구현' }
 const fixtures = {
@@ -41,6 +42,7 @@ const fixtures = {
       id: 1,
       project: 1,
       title: '작품',
+      comment: 1,
       reason: '스팸·광고',
       status: '접수',
       published: true,
@@ -86,6 +88,10 @@ try {
     if (url.origin !== origin) return route.abort()
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const key = url.pathname.slice(5)
+    if (key === 'participate/1' && route.request().postDataJSON().like) {
+      items[0].liked = !items[0].liked
+      return route.fulfill({ json: true })
+    }
     if (
       key === 'manage/students/' + member.id + '/delete' ||
       key === 'manage/students/' + member.id + '/restore'
@@ -239,8 +245,16 @@ try {
         assert.equal(await heart.locator('span').innerText(), items[0].liked ? '1,234' : '0')
         if (process.env.LIKE_PREVIEW && [375, 430].includes(width))
           await page.locator('.actions').screenshot({ path: '/private/tmp/like-' + width + '.png' })
-        await page.getByRole('button', { name: '프로젝트 신고' }).click()
-        await page.getByLabel('프로젝트 신고 사유').selectOption('권리 침해')
+        assert.equal(await page.getByText('프로젝트 신고').count(), 0)
+        const gallery = page.locator('.project-gallery')
+        const size = await gallery.boundingBox()
+        assert.ok(size.width > 250 && Math.abs(size.height - (size.width * 338) / 488) < 2)
+        await page.getByLabel('다음 이미지').click()
+        assert.equal((await gallery.boundingBox()).height, size.height)
+        assert.equal(await gallery.locator('span').innerText(), '2 / 2')
+        await page.getByLabel('이전 이미지').click()
+        await page.getByRole('button', { name: '댓글 신고' }).click()
+        await page.getByLabel('댓글 신고 사유').selectOption('권리 침해')
         await page.getByRole('button', { name: '신고 접수' }).click()
         await page.getByText('신고를 접수했어요.').waitFor()
         const visit = page.locator('.detail .visit')
@@ -294,7 +308,7 @@ try {
     await page.getByLabel('공지 제목').fill('신규 공지')
     await check('공지사항')
     await page.locator('nav').getByText('신고 관리').click()
-    await page.getByRole('button', { name: '프로젝트 비공개' }).waitFor()
+    await page.getByRole('button', { name: '댓글 삭제' }).waitFor()
     await check('신고 관리')
     for (const tab of ['회원 관리', '주제 관리', '프로젝트']) {
       await page.locator('nav').getByText(tab, { exact: true }).click()
@@ -332,6 +346,15 @@ try {
     await check('editor')
     console.log(width, 'checked')
   }
+  fixtures.archive.name = ''
+  items[0].liked = false
+  await page.goto(origin + '/projects/1')
+  const guestHeart = page.locator('.actions button[aria-pressed]')
+  await guestHeart.click()
+  await page.locator('.actions button[aria-pressed=true]').waitFor()
+  await guestHeart.click()
+  await page.locator('.actions button[aria-pressed=false]').waitFor()
+  fixtures.archive.name = member.name
   fixtures.archive.items = Array.from({ length: 19 }, (_, i) => ({
     ...items[0],
     project: { ...projects[0], id: i + 1, title: '작품 ' + (i + 1) },

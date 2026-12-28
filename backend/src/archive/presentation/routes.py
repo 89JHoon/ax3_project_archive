@@ -1,13 +1,17 @@
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 
+from ..application.identity import digest
 from ..application.images import normalize_image
 from ..application.service import ArchiveService, InvalidMember, InvalidTopic
-from ..infrastructure.models import CoverImage
+from ..infrastructure.models import CoverImage, FeatureImage
+from ..infrastructure.repository import InvalidGallery
 from .auth import issue_token
 from .community import router as community_router
-from .login import current_visitor, full_manager, manager
+from .login import current_visitor, full_manager, manager, set_cookie
 from .login import router as login_router
 from .schemas import (
     Action,
@@ -32,24 +36,40 @@ async def service(request: Request):
         yield ArchiveService(db)
 
 
+def guest_id(request):
+    key = request.cookies.get("ax_guest")
+    return "guest:" + digest(key) if key else ""
+
+
 @router.get("/archive", response_model=ArchiveView)
 async def archive(
+    request: Request,
     response: Response,
     visitor: str = Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
     response.headers["Cache-Control"] = "private, no-store"
-    return await svc.archive(visitor)
+    return await svc.archive(visitor, guest_id(request))
 
 
 @router.post("/participate/{pid}")
 async def participate(
+    response: Response,
     request: Request,
     pid: int,
     a: Action,
     visitor: str = Depends(current_visitor),
     svc: ArchiveService = Depends(service),
 ):
+    if a.like and not visitor:
+        visitor = guest_id(request)
+        if not visitor:
+            request.app.state.limits.check(
+                (request.client.host if request.client else "", "guest"), 120
+            )
+            key = secrets.token_urlsafe(32)
+            set_cookie(request, response, "ax_guest", key, 365 * 86400)
+            visitor = "guest:" + digest(key)
     if visitor:
         limits = request.app.state.limits
         limits.check((visitor, "like" if a.like else "post"), 40 if a.like else 12)
@@ -86,6 +106,19 @@ async def save(
 ):
     if not pid and (not entry.link or not (entry.cover or entry.image)):
         raise HTTPException(422, "배포 주소와 대표 이미지 주소를 입력하세요.")
+    gallery = None
+    if entry.gallery is not None:
+        if sum(map(len, entry.gallery)) + len(entry.image or "") > 4400000:
+            raise HTTPException(413, "업로드 용량을 줄여 주세요.")
+        try:
+            gallery = [
+                item
+                if item.startswith("/api/features/")
+                else await run_in_threadpool(normalize_image, item)
+                for item in entry.gallery
+            ]
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     image = None
     if entry.image:
         try:
@@ -102,9 +135,11 @@ async def save(
                 }
                 | ({"team_name"} - entry.model_fields_set),
             )
-            | {"image": image},
+            | {"image": image, "gallery": gallery},
             access,
         )
+    except InvalidGallery as exc:
+        raise HTTPException(422, "기능 이미지 목록을 다시 확인하세요.") from exc
     except InvalidMember as exc:
         raise HTTPException(
             422, "중복되거나 등록되지 않은 수강생이 있어요. 팀원 선택을 확인하세요."
@@ -152,6 +187,20 @@ async def save_topic(
     if result is None:
         raise HTTPException(404, "주제를 찾지 못했어요.")
     return result
+
+
+@router.get("/features/{pid}/{key}")
+async def feature(pid: int, key: str, svc: ArchiveService = Depends(service)):
+    if not await svc.repo.published(pid):
+        raise HTTPException(404)
+    image = await svc.db.get(FeatureImage, key)
+    if not image or image.project != pid:
+        raise HTTPException(404)
+    return Response(
+        image.data,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/covers/{pid}")

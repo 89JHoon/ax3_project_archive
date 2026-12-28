@@ -1,7 +1,8 @@
 'use client'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
-import { Announcements, ReportButton } from './Community'
+import Gallery from './Gallery'
+import { Announcements } from './Community'
 import NoticeBell from './NoticeBell'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
@@ -31,6 +32,7 @@ type Item = {
     team_name: string | null
     description: string
     cover: string
+    gallery?: string[]
     link: string | null
     details: Details | null
   }
@@ -135,7 +137,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     return () => window.removeEventListener('keydown', key)
   }, [id, pending])
   async function act(pid: number, like: boolean) {
-    if (!name) return ask({ pid, like })
+    if (!name && !like) return ask({ pid, like })
     lock(true)
     warn('')
     try {
@@ -404,7 +406,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
       ) : (
         <>
           <section className="detail">
-            <Cover item={current} />
+            <Gallery key={current.project.id} images={current.project.gallery ?? []}>
+              <Cover item={current} />
+            </Gallery>
             <div className="info">
               <small>AX³　 /　 {projectTopic(topics, current.project.stage)}</small>
               <h1>{current.project.title}</h1>
@@ -448,7 +452,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               </div>
             </div>
           </section>
-          <ReportButton project={current.project.id} logged={!!name} />
+
           <ProjectDetails
             project={current.project}
             projects={items.map((i) => i.project)}

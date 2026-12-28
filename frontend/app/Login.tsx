@@ -232,7 +232,7 @@ export default function Login({ done, cancel }: { done: () => void; cancel?: () 
       ) : (
         <>
           <p>
-            작품은 누구나 볼 수 있어요. 좋아요를 누르거나 글을 남기려면 Google 계정으로 로그인해
+            누구나 작품을 보고 좋아요를 누를 수 있어요. 글을 남기려면 Google 계정으로 로그인해
             주세요.
           </p>
           {config?.clientId ? (
