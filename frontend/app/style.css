@@ -86,6 +86,7 @@ footer,
   overflow: hidden;
 }
 .copy {
+  min-width: 0;
   padding: clamp(26px, 4vw, 60px);
   display: flex;
   flex-direction: column;
@@ -103,7 +104,32 @@ h1 {
   overflow-wrap: anywhere;
   width: 100%;
 }
-.copy p {
+/* The selected banners share one grid cell so only the tallest sets the height. */
+.spot-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.spot-text > div {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.spot-text > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.spot-text :is(small, h1, p, strong) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.spot-text h1 {
+  line-height: 1.12;
+}
+.spot-text p {
+  -webkit-line-clamp: 3;
   color: #cad3e1;
   word-break: keep-all;
   font-size: clamp(14px, 1.25vw, 17px);
@@ -122,6 +148,7 @@ h1 {
   background: white;
 }
 .pager {
+  font-variant-numeric: tabular-nums;
   margin-top: auto;
   gap: 17px;
 }
@@ -1177,12 +1204,13 @@ h3 {
     align-items: center;
     padding: 20px;
   }
-  .copy small,
-  .copy h1,
-  .copy p {
-    grid-column: 1/-1;
+  .spot-text > div {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .spot-text h1 {
     margin: 0;
-    overflow-wrap: anywhere;
   }
   .copy h1,
   .info h1 {
@@ -1376,8 +1404,7 @@ h3 {
 }
 @media (max-width: 760px) {
   .copy .project-team {
-    grid-column: 1/-1;
-    margin: -6px 0 0;
+    margin: -4px 0 0;
   }
   .spot .copy {
     grid-template-columns: minmax(0, auto) minmax(0, 1fr);

@@ -326,6 +326,34 @@ try {
   assert.equal(await link.getAttribute('href'), order[0])
   await page.getByRole('button', { name: '이전 작품' }).click()
   assert.equal(await link.getAttribute('href'), order[4])
+  fixtures.archive.items = fixtures.archive.items.slice(0, 5).map((item, i) => ({
+    ...item,
+    project: {
+      ...item.project,
+      title: i === 1 ? '긴 프로젝트 제목 '.repeat(7) : 'AX' + i,
+      team_name: i === 2 ? '긴 팀명 '.repeat(7) : '팀',
+      description: i === 3 ? '긴 소개글 '.repeat(50) : '소개',
+    },
+  }))
+  for (const width of [320, 375, 430, 760, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 920 })
+    await page.goto(origin)
+    await link.waitFor()
+    const layout = () =>
+      page.evaluate(() =>
+        ['.spot', '.poster', '.poster .cover', '.discover', '.pager', '#list'].map((selector) => {
+          const { width, height, x, y } = document.querySelector(selector).getBoundingClientRect()
+          return [width, height, x + scrollX, y + scrollY]
+        }),
+      )
+    const initial = await layout()
+    for (let i = 0; i < 5; i++) {
+      await page.getByRole('button', { name: '다음 작품' }).click()
+      assert.deepEqual(await layout(), initial, '배너 영역 이동 ' + width)
+      assert.equal(await page.locator('.spot').getByRole('heading').count(), 1)
+    }
+    console.log(width, 'banner stable')
+  }
   assert.deepEqual(issues, [])
 } finally {
   await browser.close()

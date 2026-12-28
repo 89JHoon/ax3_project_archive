@@ -256,13 +256,21 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           {show && (
             <section className="spot">
               <div className="copy">
-                <small>
-                  IN FOCUS　/　{projectTopic(topics, featured.project.stage)}
-                  {!featured.project.link ? ' · 예시' : ''}
-                </small>
-                <h1>{featured.project.title}</h1>
-                <ProjectTeam project={featured.project} />
-                <p>{featured.project.description}</p>
+                <div className="spot-text">
+                  {items
+                    .filter((item) => banner.includes(item.project.id))
+                    .map(({ project }) => (
+                      <div key={project.id} aria-hidden={project.id !== featured.project.id}>
+                        <small>
+                          IN FOCUS　/　{projectTopic(topics, project.stage)}
+                          {!project.link ? ' · 예시' : ''}
+                        </small>
+                        <h1>{project.title}</h1>
+                        <ProjectTeam project={project} />
+                        <p>{project.description}</p>
+                      </div>
+                    ))}
+                </div>
                 <Link className="discover" href={'/projects/' + featured.project.id}>
                   작품 살펴보기 <ArrowUpRight />
                 </Link>
