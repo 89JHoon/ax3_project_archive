@@ -102,5 +102,35 @@ class PermissionsTest(ArchiveCase):
         self.assertEqual(a.put(paths["root"], json=grant).status_code, 404)
         a.put(paths["member"], json=grant).raise_for_status()
         self.assertEqual(b.get("/manage").headers["X-AX-Scope"], "admin")
+        b.headers.update({"X-AX-Management": "1"})
+        for requested in ("매니저", "튜터"):
+            for client, name in [(a, "A"), (b, "B")]:
+                client.post(
+                    "/auth/profile",
+                    json={"name": name, "track": "AX3", "role": requested},
+                ).raise_for_status()
+            path = f"/manage/students/{uid}/approve?requested={requested}"
+            self.assertEqual(
+                b.post(
+                    f"/manage/students/{second}/approve?requested={requested}"
+                ).status_code,
+                403,
+            )
+            self.assertEqual(b.post(path).status_code, 403)
+            self.assertEqual(self.client.post(path, headers=headers).status_code, 403)
+            self.assertEqual(
+                [
+                    m["id"]
+                    for m in a.get("/manage/students").json()
+                    if m["can_self_approve"]
+                ],
+                [uid],
+            )
+            self.assertEqual(a.post(path).status_code, 204)
+            self.assertEqual(a.post(path).status_code, 409)
+            self.assertEqual(
+                a.get("/auth/profile").json()["profile"]["role"], requested
+            )
+            self.assertEqual(a.get("/manage").headers["X-AX-Scope"], "root")
         a.post("/auth/logout").raise_for_status()
         self.assertEqual(a.get("/manage").status_code, 403)

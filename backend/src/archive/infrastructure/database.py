@@ -2,7 +2,7 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from .models import Base, ProfileOption, Project, Topic
+from .models import AppliedMigration, Base, ProfileOption, Project, Topic
 
 DEFAULT_TRACKS = (
     "AX1",
@@ -132,17 +132,23 @@ def ensure_schema(connection):
             )
         )
         tracks = []
+    # Apply once so removing the guest option in admin survives restarts.
+    migration = "invited-expert-role-v1"
+    roles = list(
+        connection.scalars(
+            select(ProfileOption.label).where(ProfileOption.kind == "role")
+        )
+    )
+    new_roles = [] if roles else ["매니저", "튜터", "수강생"]
+    if not connection.scalar(
+        select(AppliedMigration.name).where(AppliedMigration.name == migration)
+    ):
+        if "초청 전문가" not in roles:
+            new_roles.append("초청 전문가")
+        connection.execute(AppliedMigration.__table__.insert().values(name=migration))
     for kind, labels in [
         ("track", DEFAULT_TRACKS if not tracks else ()),
-        (
-            "role",
-            ("매니저", "튜터", "수강생")
-            if connection.scalar(
-                select(ProfileOption.id).where(ProfileOption.kind == "role").limit(1)
-            )
-            is None
-            else (),
-        ),
+        ("role", new_roles),
     ]:
         for label in labels:
             connection.execute(

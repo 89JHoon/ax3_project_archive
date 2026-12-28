@@ -297,7 +297,10 @@ export default function Discussion({
   return (
     <section id="questions" className="discussion">
       <h2>응원 · 질문 · 제안</h2>
-      <p className="role-note">이름 옆 배지는 작성자가 직접 선택한 구분이에요.</p>
+      <p className="role-note">
+        이름 옆 배지는 작성 당시의 구분이에요. 매니저와 튜터는 승인 후 표시되며, 초청 전문가는
+        본인이 선택한 구분이에요.
+      </p>
       <div className="filters" role="group" aria-label="글 종류">
         {(['all', 'cheer', 'question', 'suggestion'] as const).map((key) => (
           <button

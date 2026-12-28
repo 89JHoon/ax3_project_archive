@@ -4,10 +4,11 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from google.auth.exceptions import GoogleAuthError
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from ..application.identity import (
+    EXPERT_ROLE,
     ConsentRequired,
     DuplicateOption,
     IdentityService,
@@ -32,11 +33,20 @@ class Member(BaseModel):
     role: Optional[str] = None
     model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=24)
-    track: str = Field(min_length=1, max_length=80)
+    track: str = Field(max_length=80)
 
 
 class Profile(Member):
+    track: str = Field(default="", max_length=80)
     role: str = Field(min_length=1, max_length=80)
+
+    @model_validator(mode="after")
+    def validate_track(self):
+        if self.role == EXPERT_ROLE:
+            self.track = ""
+        elif not self.track:
+            raise ValueError("교육 트랙을 선택해 주세요.")
+        return self
 
 
 class Signup(Profile):
@@ -65,6 +75,7 @@ class Access(BaseModel):
 
 
 class ManagedMember(Member):
+    can_self_approve: bool
     pending_role: Optional[str]
     suspended: bool
     deleted_at: Optional[int]
@@ -93,6 +104,8 @@ async def manager(request: Request, response: Response, auth=Depends(bearer)):
 async def full_manager(access=Depends(manager)):
     if access[0] == "own":
         raise HTTPException(403, "전체 관리자 권한이 필요해요.")
+
+    return access
 
 
 async def root_manager(access=Depends(manager)):
@@ -248,12 +261,15 @@ async def logout(
 
 @router.get(
     "/manage/students",
-    dependencies=[Depends(full_manager)],
     response_model=list[ManagedMember],
 )
-async def students(response: Response, svc: IdentityService = Depends(identity)):
+async def students(
+    response: Response,
+    access=Depends(full_manager),
+    svc: IdentityService = Depends(identity),
+):
     response.headers["Cache-Control"] = "no-store"
-    return [member async for member in svc.members()]
+    return [member async for member in svc.members(access[1])]
 
 
 class NameChangeView(BaseModel):

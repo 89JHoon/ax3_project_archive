@@ -1,4 +1,5 @@
 'use client'
+import ProfileFields from './ProfileFields'
 
 import Script from 'next/script'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -146,41 +147,18 @@ export default function Login({ done, cancel }: { done: () => void; cancel?: () 
                 pattern=".*\S.*"
               />
             </label>
-            <label>
-              교육 트랙
-              <select name="track" required defaultValue={saved?.track ?? ''}>
-                <option value="" disabled>
-                  트랙을 선택해 주세요
-                </option>
-                {saved && !profile.options.track.includes(saved.track) && (
-                  <option value={saved.track}>{saved.track} (기존)</option>
-                )}
-                {profile.options.track.map((label) => (
-                  <option key={label}>{label}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              구분
-              <select name="role" required defaultValue={profile.pendingRole ?? saved?.role ?? ''}>
-                <option value="" disabled>
-                  구분을 선택해 주세요
-                </option>
-                {saved?.role && !profile.options.role.includes(saved.role) && (
-                  <option value={saved.role}>{saved.role} (기존)</option>
-                )}
-                {profile.options.role.map((label) => (
-                  <option key={label}>{label}</option>
-                ))}
-              </select>
-            </label>
+            <ProfileFields
+              options={profile.options}
+              role={profile.pendingRole ?? saved?.role}
+              track={saved?.track}
+            />
           </div>
           <div className="profile-help">
             <p>
               {profile.pendingRole
                 ? profile.pendingRole +
                   ' 승인 대기 중 · 현재 구분을 선택해 저장하면 신청을 취소해요.'
-                : '튜터와 매니저는 운영진 승인 후 표시돼요. 신규 신청자는 승인 전까지 수강생으로 표시돼요.'}
+                : '초청 전문가는 선택 즉시 표시돼요. 튜터와 매니저는 승인 후 표시되며, 신규 신청자는 승인 전까지 수강생으로 표시돼요.'}
             </p>
             <p>댓글에는 현재 이름과 작성 당시의 트랙·구분이 보여요.</p>
             {saved && (

@@ -1,4 +1,5 @@
 'use client'
+import ProfileFields from '../ProfileFields'
 import { type Topic, projectTopic, topicLabel } from '../topics'
 import { Announcements, Reports } from '../Community'
 import TeamAccess from './TeamAccess'
@@ -53,6 +54,7 @@ type RecordItem = {
 }
 const labels = { member: '일반 회원', own: '본인 프로젝트 관리', admin: '전체 관리자' }
 type Member = {
+  can_self_approve?: boolean
   pending_role?: string | null
   suspended: boolean
   deleted_at: number | null
@@ -183,6 +185,11 @@ function MemberTools({
         {m.pending_role && !m.suspended && (
           <>
             <strong>{m.pending_role} 승인 대기</strong>
+            {scope === 'root' && m.can_self_approve && (
+              <button type="button" onClick={() => onChange('approve')}>
+                내 구분 승인
+              </button>
+            )}
             {allowed && (
               <>
                 <button type="button" onClick={() => onChange('approve')}>
@@ -245,7 +252,7 @@ function MemberTools({
             if (
               await onChange('edit', {
                 name: String(fields.get('name')).trim(),
-                track: String(fields.get('track')),
+                track: String(fields.get('track') || ''),
                 role: String(fields.get('role')),
               })
             )
@@ -256,19 +263,7 @@ function MemberTools({
             이름
             <input name="name" required maxLength={24} defaultValue={m.name} />
           </label>
-          {(['track', 'role'] as const).map((k) => (
-            <label key={k}>
-              {k === 'track' ? '트랙' : '구분'}
-              <select name={k} required defaultValue={m[k] || ''}>
-                <option disabled value="">
-                  선택
-                </option>
-                {Array.from(new Set([m[k], ...options[k]])).map(
-                  (v) => v && <option key={v}>{v}</option>,
-                )}
-              </select>
-            </label>
-          ))}
+          <ProfileFields options={options} role={m.role} track={m.track} />
           <button className="solid">저장</button>
         </form>
       )}
@@ -758,9 +753,7 @@ export default function Admin() {
                       <div key={JSON.stringify(m)} className="admin-line project-row">
                         <div>
                           <strong>{m.name}</strong>
-                          <p>
-                            {m.track} · {m.role || '구분 미선택'}
-                          </p>
+                          <p>{[m.track, m.role || '구분 미선택'].filter(Boolean).join(' · ')}</p>
                           <code>{m.id.slice(0, 10)}</code>
                           {m.deleted_at && (
                             <p>
