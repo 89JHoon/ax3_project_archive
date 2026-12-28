@@ -53,6 +53,7 @@ class Comment(Base):
 class Student(Base):
     __tablename__ = "students"
     subject = Column(String, primary_key=True)
+    pending_role = Column(String(80))
     consent_version = Column(String(20))
     consent_at = Column(Integer)
     suspended = Column(Boolean, nullable=False, server_default="0")

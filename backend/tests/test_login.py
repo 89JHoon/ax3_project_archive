@@ -39,6 +39,7 @@ class LoginTests(ArchiveCase):
             member.pop("id")[:10],
             c.get("/auth/profile").json()["memberCode"],
         )
+        self.assertIsNone(member.pop("pending_role"))
         self.assertFalse(member.pop("suspended"))
         self.assertIsNone(member.pop("deleted_at"))
         self.assertEqual(member, profile)
@@ -51,6 +52,12 @@ class LoginTests(ArchiveCase):
         self.assertIsNone(public["role"])
         self.assertEqual(post["role"], "수강생")
         c.post("/auth/profile", json={**profile, "role": "튜터"}).raise_for_status()
+        self.assertEqual(c.get("/auth/profile").json()["profile"]["role"], "수강생")
+        uid = c.get("/manage/students", headers=self.admin_headers()).json()[0]["id"]
+        path = f"/manage/students/{uid}/approve?requested=튜터"
+        self.assertEqual(c.post(path).status_code, 403)
+        c.post(path, headers=self.admin_headers()).raise_for_status()
+        self.assertEqual(c.post(path, headers=self.admin_headers()).status_code, 409)
         c.post(
             "/participate/1", json={"parent": post["id"], "body": "답글"}
         ).raise_for_status()
@@ -110,7 +117,8 @@ class LoginTests(ArchiveCase):
         ).raise_for_status()
         self.assertEqual(client.get("/manage").status_code, 403)
         self.assertEqual(
-            client.get("/manage/students", headers=headers).json()[0]["role"], "매니저"
+            client.get("/manage/students", headers=headers).json()[0]["pending_role"],
+            "매니저",
         )
         self.assertIsNone(self.other().get("/auth/profile").json()["profile"])
 

@@ -68,6 +68,7 @@ class IdentityService:
         return {
             "options": await self.repo.options(),
             "memberCode": digest(profile.visitor)[:10] if profile else None,
+            "pendingRole": profile.pending_role if profile else None,
             "needsConsent": not profile or profile.consent_version != VERSION,
             "authenticated": bool(subject),
             "profile": {
@@ -152,6 +153,14 @@ class IdentityService:
                     and not (profile and track == profile.track)
                 ):
                     raise InvalidOption
+                requested = (
+                    role
+                    if role in ("매니저", "튜터")
+                    and (not profile or profile.role != role)
+                    else None
+                )
+                if requested:
+                    role = profile.role if profile and profile.role else "수강생"
                 if profile:
                     await self.repo.rename(profile.visitor, name, int(time()))
                     profile.track = track
@@ -160,9 +169,10 @@ class IdentityService:
                     await self.repo.register(
                         subject, token_urlsafe(32), name, track, role
                     )
+                await self.db.flush()
+                account = await self.repo.profile(subject)
+                account.pending_role = requested
                 if needs_consent:
-                    await self.db.flush()
-                    account = await self.repo.profile(subject)
                     account.consent_version = VERSION
                     account.consent_at = int(time())
         except IntegrityError:

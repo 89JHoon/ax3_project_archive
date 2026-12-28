@@ -65,6 +65,7 @@ class Access(BaseModel):
 
 
 class ManagedMember(Member):
+    pending_role: Optional[str]
     suspended: bool
     deleted_at: Optional[int]
     permission: Literal["member", "own", "admin", "root"]
@@ -276,14 +277,17 @@ async def name_history(member_id: str, svc: IdentityService = Depends(identity))
 @router.post("/manage/students/{member_id}/{action}", status_code=204)
 async def manage_student(
     member_id: str,
-    action: Literal["edit", "suspend", "resume", "delete", "restore"],
+    action: Literal[
+        "edit", "suspend", "resume", "delete", "restore", "approve", "reject"
+    ],
     profile: Optional[Profile] = None,
+    requested: Optional[str] = None,
     access=Depends(manager),
     svc: IdentityService = Depends(identity),
 ):
     if access[0] == "own":
         raise HTTPException(403)
-    status = await change(svc, member_id, action, access, profile)
+    status = await change(svc, member_id, action, access, profile, requested)
     if status != 204:
         raise HTTPException(status)
 

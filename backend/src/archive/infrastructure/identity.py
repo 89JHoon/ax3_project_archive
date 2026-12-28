@@ -107,6 +107,7 @@ class IdentityRepository:
                     select(
                         Student.track,
                         Student.role,
+                        Student.pending_role,
                         Visitor.name,
                         Student.original_name,
                         Student.suspended,
