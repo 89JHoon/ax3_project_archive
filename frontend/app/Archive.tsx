@@ -1,6 +1,7 @@
 'use client'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
+import { Announcements, ReportButton } from './Community'
 import NoticeBell from './NoticeBell'
 import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
@@ -261,6 +262,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
       </header>
       {!projectId ? (
         <>
+          <Announcements />
           {show && (
             <section className="spot">
               <div className="copy">
@@ -446,12 +448,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               </div>
             </div>
           </section>
+          <ReportButton project={current.project.id} logged={!!name} />
           <ProjectDetails
             project={current.project}
             projects={items.map((i) => i.project)}
             topics={topics}
           />
           <Discussion
+            project={current.project.id}
             reload={() => load()}
             category={category}
             setCategory={setCategory}

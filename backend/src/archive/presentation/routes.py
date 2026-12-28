@@ -6,6 +6,7 @@ from ..application.images import normalize_image
 from ..application.service import ArchiveService, InvalidMember, InvalidTopic
 from ..infrastructure.models import CoverImage
 from .auth import issue_token
+from .community import router as community_router
 from .login import current_visitor, full_manager, manager
 from .login import router as login_router
 from .schemas import (
@@ -20,6 +21,7 @@ from .schemas import (
 from .team import router as team_router
 
 router = APIRouter()
+router.include_router(community_router)
 router.include_router(login_router)
 router.include_router(team_router)
 router.post("/admin/token", tags=["admin"])(issue_token)

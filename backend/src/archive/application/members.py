@@ -12,6 +12,7 @@ from ..infrastructure.models import (
     Notification,
     Project,
     ProjectDetails,
+    Report,
     Student,
     Visitor,
 )
@@ -51,6 +52,7 @@ async def purge_expired(db):
         v = s.visitor
         uid = digest(v)
         await db.execute(delete(LoginSession).where(LoginSession.subject == s.subject))
+        await db.execute(delete(Report).where(Report.reporter == v))
         await db.execute(delete(NameChange).where(NameChange.visitor == v))
         await db.execute(delete(Notification).where(Notification.recipient == v))
         await db.execute(delete(MemberEvent).where(MemberEvent.member == uid))

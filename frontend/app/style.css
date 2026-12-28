@@ -1578,3 +1578,67 @@ body:has(.student-work[open]) {
   color: #324abe;
   text-decoration: underline;
 }
+.archive-news {
+  margin-bottom: 20px;
+}
+.archive-news details {
+  background: #f2f6ff;
+  border-radius: 14px;
+  margin: 6px 0;
+  padding: 0 18px;
+  overflow-wrap: anywhere;
+}
+.archive-news summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 15px 0;
+  color: #25418c;
+  font-size: 14px;
+}
+.archive-news summary svg {
+  flex: none;
+}
+.archive-news summary small {
+  color: #52678c;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.archive-news summary:after {
+  content: '+';
+  font-size: 18px;
+}
+.archive-news details[open] summary:after {
+  content: '−';
+}
+.archive-news details p {
+  white-space: pre-wrap;
+  padding-bottom: 18px;
+  color: #243858;
+}
+.report-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 13px;
+  color: #56647c;
+  margin: 8px 0;
+}
+.report-box form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-box select,
+.report-box form button {
+  padding: 9px;
+  border: 1px solid #c9d3e5;
+  border-radius: 9px;
+  background: white;
+}
+.report-box form button {
+  color: #ae2344;
+}

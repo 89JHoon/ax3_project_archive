@@ -123,3 +123,23 @@ class MemberEvent(Base):
     actor = Column(String, nullable=False)
     action = Column(String, nullable=False)
     created = Column(Integer, nullable=False)
+
+
+class Announcement(Base):
+    __tablename__ = "announcements"
+    id = Column(Integer, primary_key=True)
+    title = Column(String(100), nullable=False)
+    body = Column(String, nullable=False)
+    updated = Column(Integer, nullable=False)
+
+
+class Report(Base):
+    __tablename__ = "reports"
+    id = Column(Integer, primary_key=True)
+    reporter = Column(ForeignKey("visitors.token"), nullable=False)
+    project = Column(ForeignKey("projects.id"), nullable=False)
+    comment = Column(ForeignKey("comments.id"))
+    reason = Column(String(40), nullable=False)
+    created = Column(Integer, nullable=False)
+    status = Column(String(20), nullable=False)
+    active_key = Column(String, unique=True)

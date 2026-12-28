@@ -1,5 +1,6 @@
 'use client'
 import { type Topic, projectTopic, topicLabel } from '../topics'
+import { Announcements, Reports } from '../Community'
 import TeamAccess from './TeamAccess'
 import Dashboard from './Dashboard'
 import Moderation from './Moderation'
@@ -686,6 +687,8 @@ export default function Admin() {
                         '프로젝트',
                         '휴지통',
                         '댓글 관리',
+                        '공지사항',
+                        '신고 관리',
                         '주제 관리',
                         '회원 관리',
                         '프로필 설정',
@@ -706,6 +709,8 @@ export default function Admin() {
                   ))}
                 </nav>
               )}
+              {tab === '공지사항' && <Announcements headers={managementHeaders(token)} />}
+              {tab === '신고 관리' && <Reports headers={managementHeaders(token)} />}
               {tab === '대시보드' && <Dashboard token={token} topics={topics} />}
               {tab === '회원 관리' && (
                 <>
