@@ -17,7 +17,18 @@ class LoginTests(ArchiveCase):
         self.assertEqual(
             c.post("/auth/profile", json={**profile, "track": " "}).status_code, 422
         )
-        c.post("/auth/profile", json=profile).raise_for_status()
+        for terms, privacy in [(None, None), ("2026-12-28", None), ("old", "old")]:
+            self.assertEqual(
+                c.post(
+                    "/auth/profile",
+                    json={**profile, "terms": terms, "privacy": privacy},
+                ).status_code,
+                422,
+            )
+        c.post(
+            "/auth/profile",
+            json={**profile, "terms": "2026-12-28", "privacy": "2026-12-28"},
+        ).raise_for_status()
         c.post(
             "/participate/1", json={"body": "댓글", "name": "fake", "role": "매니저"}
         ).raise_for_status()
@@ -89,7 +100,10 @@ class LoginTests(ArchiveCase):
                 ).status_code,
                 422,
             )
-        client.post("/auth/profile", json=profile).raise_for_status()
+        client.post(
+            "/auth/profile",
+            json={**profile, "terms": "2026-12-28", "privacy": "2026-12-28"},
+        ).raise_for_status()
         self.assertEqual(client.get("/auth/profile").json()["profile"], profile)
         client.post(
             "/auth/profile", json={**profile, "role": "매니저"}
@@ -110,13 +124,19 @@ class LoginTests(ArchiveCase):
             c.post(
                 path, headers=headers, json={"kind": kind, "label": profile[kind]}
             ).raise_for_status()
-        c.post("/auth/profile", json=profile).raise_for_status()
+        c.post(
+            "/auth/profile",
+            json={**profile, "terms": "2026-12-28", "privacy": "2026-12-28"},
+        ).raise_for_status()
         for kind in ("track", "role"):
             data = {"kind": kind, "label": profile[kind]}
             self.assertEqual(c.request("DELETE", path, json=data).status_code, 403)
             result = c.request("DELETE", path, json=data, headers=headers)
             self.assertNotIn(profile[kind], result.json()[kind])
-        c.post("/auth/profile", json=profile).raise_for_status()
+        c.post(
+            "/auth/profile",
+            json={**profile, "terms": "2026-12-28", "privacy": "2026-12-28"},
+        ).raise_for_status()
         new = self.other()
         google_login(new, "new")
         self.assertEqual(new.post("/auth/profile", json=profile).status_code, 422)
@@ -154,7 +174,10 @@ class LoginTests(ArchiveCase):
         h = self.admin_headers()
         google_login(c, "name-owner")
         form = {"name": "이전", "role": "수강생", "track": "AX3"}
-        c.post("/auth/profile", json=form).raise_for_status()
+        c.post(
+            "/auth/profile",
+            json={**form, "terms": "2026-12-28", "privacy": "2026-12-28"},
+        ).raise_for_status()
         code = c.get("/auth/profile").json()["memberCode"]
         uid = c.get("/manage/students", headers=h).json()[0]["id"]
         path = f"/manage/students/{uid}/name-history"

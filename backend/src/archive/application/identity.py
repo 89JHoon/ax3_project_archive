@@ -13,6 +13,13 @@ def digest(value):
     return sha256(value.encode()).hexdigest()
 
 
+VERSION = "2026-12-28"
+
+
+class ConsentRequired(Exception):
+    pass
+
+
 class BlockedMember(Exception):
     pass
 
@@ -61,6 +68,7 @@ class IdentityService:
         return {
             "options": await self.repo.options(),
             "memberCode": digest(profile.visitor)[:10] if profile else None,
+            "needsConsent": not profile or profile.consent_version != VERSION,
             "authenticated": bool(subject),
             "profile": {
                 "name": await self.repo.name(profile.visitor),
@@ -124,7 +132,7 @@ class IdentityService:
             raise DuplicateOption from exc
         return await self.repo.options()
 
-    async def complete(self, cookie, name, track, role):
+    async def complete(self, cookie, name, track, role, terms=None, privacy=None):
         profile = None
         try:
             async with self.db.begin():
@@ -132,6 +140,9 @@ class IdentityService:
                 if not subject:
                     raise UnknownVisitor
                 profile = await self.active_profile(subject)
+                needs_consent = not profile or profile.consent_version != VERSION
+                if needs_consent and not terms == privacy == VERSION:
+                    raise ConsentRequired
                 options = await self.repo.options()
                 if (
                     role not in options["role"]
@@ -149,6 +160,11 @@ class IdentityService:
                     await self.repo.register(
                         subject, token_urlsafe(32), name, track, role
                     )
+                if needs_consent:
+                    await self.db.flush()
+                    account = await self.repo.profile(subject)
+                    account.consent_version = VERSION
+                    account.consent_at = int(time())
         except IntegrityError:
             if profile is not None or not await self.active_profile(subject):
                 raise

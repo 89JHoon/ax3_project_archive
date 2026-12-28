@@ -7,7 +7,12 @@ from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from ..application.identity import DuplicateOption, IdentityService, InvalidOption
+from ..application.identity import (
+    ConsentRequired,
+    DuplicateOption,
+    IdentityService,
+    InvalidOption,
+)
 from ..application.members import change
 from ..infrastructure.identity import google_subject
 from ..infrastructure.models import MemberEvent
@@ -31,6 +36,11 @@ class Member(BaseModel):
 
 class Profile(Member):
     role: str = Field(min_length=1, max_length=80)
+
+
+class Signup(Profile):
+    terms: Optional[str] = None
+    privacy: Optional[str] = None
 
 
 class Option(BaseModel):
@@ -178,15 +188,24 @@ async def add_option(option: Option, svc: IdentityService = Depends(identity)):
 
 @router.post("/auth/profile")
 async def complete(
-    data: Profile,
+    data: Signup,
     request: Request,
     response: Response,
     svc: IdentityService = Depends(identity),
 ):
     try:
         value, ttl, _ = await svc.complete(
-            request.cookies.get(SESSION, ""), data.name, data.track, data.role
+            request.cookies.get(SESSION, ""),
+            data.name,
+            data.track,
+            data.role,
+            data.terms,
+            data.privacy,
         )
+    except ConsentRequired as exc:
+        raise HTTPException(
+            422, "현재 약관과 개인정보 수집·이용에 동의해 주세요."
+        ) from exc
     except InvalidOption as exc:
         raise HTTPException(422, "등록된 트랙과 구분을 선택해 주세요.") from exc
     set_cookie(request, response, SESSION, value, ttl)

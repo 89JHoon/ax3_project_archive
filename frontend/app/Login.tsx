@@ -4,6 +4,7 @@ import Script from 'next/script'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type ProfileForm = {
+  needsConsent: boolean
   authenticated: boolean
   memberCode: string | null
   options: { track: string[]; role: string[] }
@@ -188,6 +189,27 @@ export default function Login({ done, cancel }: { done: () => void; cancel?: () 
               <p>관리자가 동명이인을 구분할 때 사용하는 코드예요.</p>
               <code>{profile.memberCode}</code>
             </details>
+          )}
+          {profile.needsConsent && (
+            <fieldset className="consents">
+              <legend>가입 및 이용 동의</legend>
+              <p>
+                계정 확인과 활동 표시를 위해 Google 계정 식별자, 세션, 이름·트랙·구분과 동의·활동
+                이력을 처리합니다. 탈퇴 후 30일간 복구를 위해 보관한 뒤 정리합니다. 글 본문은 남을
+                수 있습니다. 거부하면 가입과 참여가 제한되며 공개 열람은 가능합니다.
+              </p>
+              {(['terms', 'privacy'] as const).map((k) => (
+                <div key={k}>
+                  <label>
+                    <input required name={k} value="2026-12-28" type="checkbox" />
+                    [필수] {k === 'terms' ? '이용약관' : '개인정보 수집·이용'} 동의
+                  </label>
+                  <a href={'/' + k} target="_blank" rel="noopener">
+                    보기 ↗
+                  </a>
+                </div>
+              ))}
+            </fieldset>
           )}
           <div className="profile-save">
             {cancel && (
