@@ -459,8 +459,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
           />
         </>
       )}
-      <footer>
-        AX AGENTIC AI　/　03 <a href="/admin">프로젝트 등록 ↗</a>
+      <footer className="flex-wrap gap-3">
+        AX AGENTIC AI　/　03 <Link href="/terms">이용약관</Link>
+        <Link href="/privacy">개인정보 처리방침</Link> <a href="/admin">프로젝트 등록 ↗</a>
       </footer>
       {error && (
         <button className="error" onClick={() => warn('')}>

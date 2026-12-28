@@ -222,6 +222,14 @@ export default function Login({ done, cancel }: { done: () => void; cancel?: () 
           )}
         </>
       )}
+      <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-600 underline">
+        <a href="/terms" target="_blank" rel="noopener">
+          이용약관
+        </a>
+        <a href="/privacy" target="_blank" rel="noopener">
+          개인정보 처리방침
+        </a>
+      </div>
       {error && <p role="alert">{error}</p>}
     </div>
   )
