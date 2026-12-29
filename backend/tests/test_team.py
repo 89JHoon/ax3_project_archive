@@ -15,6 +15,7 @@ class TeamTests(ArchiveCase):
         data = {
             "title": "팀",
             "description": "테스트",
+            "details": {"overview": "기획 배경\n사용 방법"},
             "stage": 1,
             "team": 1,
             "published": False,
@@ -27,6 +28,9 @@ class TeamTests(ArchiveCase):
         a.put(url).raise_for_status()
         self.assertTrue(b.get("/manage").json()[0]["project"]["shared"])
         b.post(f"/manage?pid={pid}", json=data).raise_for_status()
+        project = a.get("/manage").json()[0]["project"]
+        self.assertEqual(project["description"], "테스트")
+        self.assertEqual(project["details"]["overview"], "기획 배경\n사용 방법")
         self.assertEqual(b.delete(f"/manage/{pid}").status_code, 404)
         self.assertEqual(b.delete(url).status_code, 403)
         a.delete(url).raise_for_status()

@@ -1,4 +1,5 @@
 'use client'
+import { intro } from './intro'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
 import Gallery from './Gallery'
@@ -181,7 +182,17 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const visible = items.filter(
     ({ project: p }) =>
       (!stage || p.stage === stage) &&
-      (p.title + ' ' + p.description + ' ' + teamLabel(p) + ' ' + projectTopic(topics, p.stage))
+      (
+        p.title +
+        ' ' +
+        p.description +
+        ' ' +
+        (p.details?.overview ?? '') +
+        ' ' +
+        teamLabel(p) +
+        ' ' +
+        projectTopic(topics, p.stage)
+      )
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
@@ -279,7 +290,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                         </small>
                         <h1>{project.title}</h1>
                         <ProjectTeam project={project} />
-                        <p>{project.description}</p>
+                        <p>{intro(project).summary}</p>
                       </div>
                     ))}
                 </div>
@@ -368,7 +379,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                       <span className="badge">{projectTopic(topics, p.stage)}</span>
                       <span className="title">{p.title}</span>
                       <ProjectTeam project={p} />
-                      <span className="summary">{p.description}</span>
+                      <span className="summary">{intro(p).summary}</span>
                     </Link>
                     <div className="stats">
                       {!p.link && <b>예시 프로젝트</b>}
@@ -413,7 +424,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               <small>AX³　 /　 {projectTopic(topics, current.project.stage)}</small>
               <h1>{current.project.title}</h1>
               <ProjectTeam project={current.project} />
-              <p>{current.project.description}</p>
+              <p>{intro(current.project).summary}</p>
               {current.project.link ? (
                 <a
                   className="visit"
