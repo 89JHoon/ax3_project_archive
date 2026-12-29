@@ -14,7 +14,7 @@ import FeatureImages from './FeatureImages'
 import CoverField from './CoverField'
 import TopicManager from './TopicManager'
 import { teamLabel } from '../team'
-import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft } from 'lucide-react'
+import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import './admin.css'
 import Link from 'next/link'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -120,6 +120,20 @@ function NameHistory({ member, token }: { member: Member; token: string }) {
         </ol>
       )}
     </details>
+  )
+}
+
+function ProjectTitleLink({ project }: { project: RecordItem['project'] }) {
+  return (
+    <Link
+      href={'/projects/' + project.id}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="admin-project-link"
+      aria-label={project.title + ' 상세 페이지 (새 탭)'}
+    >
+      {project.title} <ArrowUpRight aria-hidden />
+    </Link>
   )
 }
 
@@ -932,7 +946,9 @@ export default function Admin() {
                             <span data-public={q.published}>{q.published ? '공개' : '비공개'}</span>
                           )}
                         </p>
-                        <strong>{q.title}</strong>
+                        <strong>
+                          {!trash && q.published ? <ProjectTitleLink project={q} /> : q.title}
+                        </strong>
                         {q.shared ? (
                           <p>공동 관리</p>
                         ) : (
@@ -982,6 +998,11 @@ export default function Admin() {
                     }}
                   >
                     <h2>{p ? '프로젝트 수정' : '프로젝트 등록'}</h2>
+                    {p?.published && (
+                      <div className="editor-detail-link">
+                        <ProjectTitleLink project={p} />
+                      </div>
+                    )}
                     <label>
                       작품명
                       <input name="title" maxLength={80} required defaultValue={p?.title} />

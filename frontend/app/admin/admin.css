@@ -78,6 +78,24 @@
   font-size: 18px;
   margin: 4px 0;
 }
+.admin-project-link {
+  color: #304fcc;
+  overflow-wrap: anywhere;
+  text-underline-offset: 4px;
+}
+.admin-project-link svg {
+  display: inline-block;
+  vertical-align: middle;
+  stroke-width: 2;
+}
+.admin-project-link:hover,
+.admin-project-link:focus-visible {
+  text-decoration: underline;
+}
+.editor-detail-link {
+  margin-bottom: 18px;
+  font-weight: 600;
+}
 .project-row span {
   margin-left: 6px;
   font-size: 12px;

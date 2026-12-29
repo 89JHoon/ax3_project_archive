@@ -363,6 +363,16 @@ try {
       }
       await check(tab)
     }
+    const detailLink = page.locator('.project-row .admin-project-link').first()
+    assert.equal(await detailLink.getAttribute('href'), '/projects/1')
+    assert.equal(await detailLink.getAttribute('target'), '_blank')
+    if (width === 375) {
+      const popup = page.waitForEvent('popup')
+      await detailLink.click()
+      const detail = await popup
+      await detail.waitForURL(origin + '/projects/1')
+      await detail.close()
+    }
     await page.getByText('프로젝트 등록', { exact: true }).first().click()
     await page.locator('.admin-editor').waitFor()
     await page.getByRole('button', { name: '팀원 추가' }).click()
@@ -446,6 +456,10 @@ try {
   await page.getByRole('link', { name: '프로젝트 수정' }).click()
   await page.locator('.admin-editor').waitFor()
   assert.equal(await page.getByLabel('작품명').inputValue(), projects[0].title)
+  assert.equal(
+    await page.locator('.admin-editor .admin-project-link').getAttribute('href'),
+    '/projects/1',
+  )
   await page.getByText('현재 대표 이미지').waitFor()
   for (const selector of ['.cover-preview img', '.feature-thumb img']) {
     const preview = page.locator(selector).first()
