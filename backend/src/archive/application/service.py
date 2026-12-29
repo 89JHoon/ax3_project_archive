@@ -1,3 +1,4 @@
+from ..domain.identifiers import portfolio_id
 from ..domain.rules import Message, MissingProject, UnknownVisitor
 from ..infrastructure.repository import ArchiveRepository
 from .identity import digest
@@ -19,7 +20,7 @@ class ArchiveService:
     async def roster(self):
         return [
             {
-                "id": digest("portfolio:" + token)[:32],
+                "id": portfolio_id(token),
                 "name": name,
                 "track": track,
                 "hint": digest(token)[:10][-6:],
@@ -43,7 +44,7 @@ class ArchiveService:
         ]
         if linked:
             names = {
-                digest("portfolio:" + token)[:32]: (name, deleted)
+                portfolio_id(token): (name, deleted)
                 for token, name, deleted in await self.repo.student_names()
             }
             for member in linked:
@@ -125,7 +126,7 @@ class ArchiveService:
                         if isinstance(m, dict)
                     }
                     for token, name, _ in await self.repo.student_names():
-                        key = digest("portfolio:" + token)[:32]
+                        key = portfolio_id(token)
                         if key in existing:
                             students[key] = name
                 seen = set()

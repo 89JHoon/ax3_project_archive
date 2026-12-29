@@ -60,3 +60,54 @@ class TeamTests(ArchiveCase):
         for path in previews:
             self.assertEqual(b.get(path).status_code, 404)
         self.assertEqual(b.post(f"/manage?pid={pid}", json=data).status_code, 404)
+
+    def test_existing_link_grants_edit_only_while_eligible(self):
+        root, user = self.client, self.other()
+        h = self.admin_headers()
+        enroll(user, "수아")
+        user.headers["X-AX-Management"] = "1"
+        uid = root.get("/manage/students", headers=h).json()[0]["id"]
+        sid = root.get("/manage/roster", headers=h).json()[0]["id"]
+
+        def grant(level):
+            root.put(
+                f"/manage/permissions/{uid}", headers=h, json={"permission": level}
+            ).raise_for_status()
+
+        buf = BytesIO()
+        Image.new("RGB", (10, 10)).save(buf, "PNG")
+        data = {
+            "title": "기존 프로젝트",
+            "team": 1,
+            "stage": 1,
+            "description": "소개",
+            "link": "https://example.com",
+            "image": b64encode(buf.getvalue()).decode(),
+            "published": False,
+            "details": {"members": ["이전 팀원", {"name": "수아", "student_id": sid}]},
+        }
+        pid = root.post("/manage", headers=h, json=data).raise_for_status().json()
+        edit = f"/manage?pid={pid}"
+        preview = f"/manage/preview/{pid}/cover"
+        self.assertEqual(user.get("/me").json()["projects"], [])
+        self.assertEqual(user.post(edit, json=data).status_code, 403)
+        grant("own")
+        self.assertEqual([p["id"] for p in user.get("/me").json()["projects"]], [pid])
+        self.assertTrue(user.get("/manage").json()[0]["project"]["shared"])
+        user.get(preview).raise_for_status()
+        user.post(edit, json={**data, "published": True}).raise_for_status()
+        self.assertTrue(user.get("/me").json()["projects"][0]["published"])
+        self.assertEqual(user.delete(f"/manage/{pid}").status_code, 404)
+        self.assertEqual(user.get(f"/manage/{pid}/team").status_code, 403)
+        grant("member")
+        self.assertEqual(user.get("/me").json()["projects"], [])
+        self.assertEqual(user.post(edit, json=data).status_code, 403)
+        self.assertEqual(user.get(preview).status_code, 403)
+        grant("own")
+        root.post(
+            edit, headers=h, json={**data, "details": {"members": [{"name": "수아"}]}}
+        ).raise_for_status()
+        self.assertEqual(user.get("/manage").json(), [])
+        self.assertEqual(user.get("/me").json()["projects"], [])
+        self.assertEqual(user.post(edit, json=data).status_code, 404)
+        self.assertEqual(user.get(preview).status_code, 404)

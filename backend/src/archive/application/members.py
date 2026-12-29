@@ -2,6 +2,7 @@ from time import time
 
 from sqlalchemy import delete, select, update
 
+from ..domain.identifiers import portfolio_id
 from ..infrastructure.models import (
     Collaborator,
     Comment,
@@ -31,7 +32,7 @@ async def purge_expired(db):
     )
     if not expired:
         return
-    ids = {digest("portfolio:" + s.visitor)[:32] for s in expired}
+    ids = {portfolio_id(s.visitor) for s in expired}
     for row in await db.scalars(select(ProjectDetails).with_for_update()):
         members = row.data.get("members", [])
         if any(isinstance(m, dict) and m.get("student_id") in ids for m in members):
