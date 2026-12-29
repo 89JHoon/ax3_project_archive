@@ -1,17 +1,12 @@
-from hashlib import sha256
 from secrets import token_urlsafe
 from time import time
 
 from sqlalchemy.exc import IntegrityError
 
+from ..domain.identifiers import digest as digest
 from ..domain.rules import UnknownVisitor
 from ..infrastructure.identity import IdentityRepository
 from ..infrastructure.models import MemberEvent
-
-
-def digest(value):
-    return sha256(value.encode()).hexdigest()
-
 
 REVIEW_ROLES = ("매니저", "튜터")
 EXPERT_ROLE = "초청 전문가"

@@ -68,7 +68,8 @@ export default function TeamEditor({
         </button>
       </div>
       <p>
-        수강생을 연결하면 이름에서 참여 프로젝트를 볼 수 있어요. 관리 권한은 별도로 부여해 주세요.
+        ‘본인 프로젝트 관리’ 권한이 있는 수강생을 연결하면 저장 후 이 프로젝트의 비공개 내용과 공개
+        상태도 수정할 수 있어요. 직접 입력한 이름에는 수정 권한이 생기지 않아요.
       </p>
       <p>공개에 동의한 정보만 입력해 주세요.</p>
       <input type="hidden" name="members" value={JSON.stringify(members)} />

@@ -75,5 +75,21 @@ class PostgresTest(unittest.TestCase):
                 f"/manage?pid={pid}", headers=auth, json={**entry, "published": False}
             ).raise_for_status()
             self.assertEqual(client.post(url, json={"like": True}).status_code, 404)
+            sid = next(
+                s["id"]
+                for s in client.get("/manage/roster", headers=auth).json()
+                if s["hint"] == code[-6:]
+            )
+            entry["details"]["members"] = [{"student_id": sid, "name": "테스터"}]
+            client.post(
+                f"/manage?pid={pid}", headers=auth, json=entry
+            ).raise_for_status()
+            client.put(
+                f"/manage/permissions/{uid}", headers=auth, json={"permission": "own"}
+            ).raise_for_status()
+            self.assertIn(pid, [p["id"] for p in client.get("/me").json()["projects"]])
+            client.post(
+                f"/manage?pid={pid}", headers={"X-AX-Management": "1"}, json=entry
+            ).raise_for_status()
             client.delete(f"/manage/{pid}", headers=auth).raise_for_status()
             client.post(f"/manage/{pid}/restore", headers=auth).raise_for_status()

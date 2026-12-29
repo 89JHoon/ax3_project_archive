@@ -39,8 +39,9 @@ export default function TeamAccess({
     >
       <summary>공동 관리자 설정</summary>
       <p>
-        프로젝트 관리 권한이 있는 회원의 내 정보에서 코드를 확인하세요. 추가하면 비공개 내용과 공개
-        상태도 수정할 수 있어요.
+        ‘본인 프로젝트 관리’ 권한이 있는 연결 수강생은 별도 등록 없이 수정할 수 있어요. 아래
+        목록에는 회원 코드로 추가한 공동 관리자만 표시돼요. 두 방식으로 연결된 경우 모두 해제해야
+        수정 권한이 사라져요.
       </p>
       {members.map((m) => (
         <div className="flex items-center gap-2" key={m.code}>

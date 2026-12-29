@@ -1,8 +1,10 @@
 from uuid import uuid4
 
 from sqlalchemy import case, delete, func, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..domain.identifiers import portfolio_id
 from ..domain.rules import Message, Parent
 from .models import (
     Collaborator,
@@ -64,6 +66,38 @@ class ArchiveRepository:
             return None
         return await self.db.scalar(select(Visitor.name).where(Visitor.token == token))
 
+    def linked_projects(self, visitor):
+        # Only persisted account links confer access, never names or submitted edits.
+        eligible = (
+            select(Student.visitor)
+            .where(
+                Student.visitor == visitor,
+                Student.permission == "own",
+                Student.role == "수강생",
+                Student.deleted_at.is_(None),
+                Student.suspended.is_(False),
+            )
+            .exists()
+        )
+        sid = portfolio_id(visitor)
+        if self.db.get_bind().dialect.name == "postgresql":
+            linked = ProjectDetails.data.cast(JSONB).contains(
+                {"members": [{"student_id": sid}]}
+            )
+        else:
+            rows = func.json_each(ProjectDetails.data, "$.members").table_valued(
+                "type", "value"
+            )
+            # Legacy team entries may be plain strings.
+            member = case((rows.c.type == "object", rows.c.value), else_="{}")
+            linked = (
+                select(1)
+                .select_from(rows)
+                .where(func.json_extract(member, "$.student_id") == sid)
+                .exists()
+            )
+        return select(ProjectDetails.project_id).where(eligible, linked)
+
     async def projects(self, public=True, owner=None):
         query = (
             select(Project, ProjectDetails.data)
@@ -71,7 +105,11 @@ class ArchiveRepository:
             .order_by(Project.id.desc())
         )
         if owner is not None:
-            shared = select(Collaborator.project).where(Collaborator.visitor == owner)
+            shared = (
+                select(Collaborator.project)
+                .where(Collaborator.visitor == owner)
+                .union_all(self.linked_projects(owner))
+            )
             query = query.where(
                 (Project.owner == owner) | ((Project.id.in_(shared)) & ~Project.deleted)
             )
@@ -288,6 +326,11 @@ class ArchiveRepository:
                 access[0] == "own"
                 and project.owner != access[1]
                 and not await self.db.get(Collaborator, (pid, access[1]))
+                and not await self.db.scalar(
+                    self.linked_projects(access[1]).where(
+                        ProjectDetails.project_id == pid
+                    )
+                )
             )
         ):
             return None
