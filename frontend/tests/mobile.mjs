@@ -20,7 +20,7 @@ const projects = [1, 2].map((id) => ({
   title: '모바일 테스트 프로젝트',
   description: '소개입니다.',
   cover: '0',
-  gallery: ['/design.png'],
+  gallery: ['/api/features/1/demo'],
   team: 2,
   team_name: '프로젝트팀',
   stage: id,
@@ -88,6 +88,7 @@ try {
     if (url.origin !== origin) return route.abort()
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const key = url.pathname.slice(5)
+    if (key === 'features/1/demo') return route.fulfill({ path: 'public/design.png' })
     if (key === 'manage/students/' + member.id + '/approve') {
       assert.equal(url.searchParams.get('requested'), '매니저')
       fixtures['manage/students'] = [{ ...member, permission: 'root', role: '매니저' }]
@@ -289,7 +290,7 @@ try {
         if (site) {
           assert.equal(await visit.getAttribute('href'), site)
           assert.equal(await visit.getAttribute('target'), '_blank')
-          assert.equal(await visit.locator('small').innerText(), site)
+          assert.ok(!(await visit.innerText()).includes(site))
           assert.ok(
             (await visit.boundingBox()).y + (await visit.boundingBox()).height <=
               (await page.locator('.actions').boundingBox()).y,
@@ -384,6 +385,26 @@ try {
   await page.getByText('내 구분 승인', { exact: true }).click()
   await page.getByText('AX3 · 매니저', { exact: true }).waitFor()
   assert.equal(await page.getByText('내 구분 승인', { exact: true }).count(), 0)
+  fixtures.archive.permission = 'own'
+  fixtures.me.projects = [projects[0]]
+  await page.goto(origin + '/projects/1')
+  await page.getByRole('link', { name: '프로젝트 수정' }).click()
+  await page.locator('.admin-editor').waitFor()
+  assert.equal(await page.getByLabel('작품명').inputValue(), projects[0].title)
+  await page.goto(origin + '/projects/2')
+  await page.locator('.conversation').waitFor()
+  assert.equal(await page.locator('.edit-project').count(), 0)
+  fixtures.me.projects = [{ ...projects[1], shared: true }]
+  await page.reload()
+  await page.locator('.edit-project').waitFor()
+  fixtures.manage = fixtures.manage.filter(({ project }) => project.id === 2)
+  await page.goto(origin + '/admin?edit=1')
+  await page.getByText('수정 권한이 없거나 삭제된 프로젝트예요.').waitFor()
+  assert.equal(await page.locator('.admin-editor').count(), 0)
+  fixtures.archive.permission = 'member'
+  await page.goto(origin + '/projects/1')
+  await page.locator('.conversation').waitFor()
+  assert.equal(await page.locator('.edit-project').count(), 0)
   fixtures.archive.name = ''
   items[0].liked = false
   await page.goto(origin + '/projects/1')
