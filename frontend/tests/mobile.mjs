@@ -317,12 +317,12 @@ try {
         assert.equal(await dialog.locator('a').last().getAttribute('href'), '/projects/2')
         await check('portfolio')
         await dialog.getByRole('button', { name: '닫기' }).click()
-        assert.equal(await page.locator('.tech ~ .project-links a').count(), expected.length)
+        assert.equal(await page.locator('.roster + .project-links a').count(), expected.length)
         if (width === 768) {
           const buttons = await page
             .locator('.project-links a')
             .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top))
-          assert.equal(buttons[0], buttons[1])
+          assert.ok(buttons[1] >= buttons[0] + 50)
         }
       }
       await check(path)

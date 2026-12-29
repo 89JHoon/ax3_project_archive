@@ -155,41 +155,43 @@ export default function ProjectDetails({
             ))}
           </div>
           {!data.stack.length && <p>기술 스택 등록 전이에요.</p>}
+        </section>
+        <div className="team-column">
+          <section className="roster">
+            <h2>
+              팀원 소개 <span>{data.members.length}명</span>
+            </h2>
+            {data.members.length === 0 ? (
+              <p>아직 등록된 팀원 소개가 없어요.</p>
+            ) : (
+              <ul>
+                {data.members.map((entry, i) => {
+                  const member = toTeamMember(entry)
+                  return (
+                    <li key={i}>
+                      <div>
+                        {member.student_id ? (
+                          <Portfolio
+                            studentId={member.student_id}
+                            name={member.name}
+                            projects={projects}
+                            topics={topics}
+                            current={project.id}
+                          />
+                        ) : (
+                          <strong>{member.name}</strong>
+                        )}
+                        {member.leader && <b>팀장</b>}
+                      </div>
+                      {member.tasks && <p>{member.tasks}</p>}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
           <ProjectLinks links={data} />
-        </section>
-        <section className="roster">
-          <h2>
-            팀원 소개 <span>{data.members.length}명</span>
-          </h2>
-          {data.members.length === 0 ? (
-            <p>아직 등록된 팀원 소개가 없어요.</p>
-          ) : (
-            <ul>
-              {data.members.map((entry, i) => {
-                const member = toTeamMember(entry)
-                return (
-                  <li key={i}>
-                    <div>
-                      {member.student_id ? (
-                        <Portfolio
-                          studentId={member.student_id}
-                          name={member.name}
-                          projects={projects}
-                          topics={topics}
-                          current={project.id}
-                        />
-                      ) : (
-                        <strong>{member.name}</strong>
-                      )}
-                      {member.leader && <b>팀장</b>}
-                    </div>
-                    {member.tasks && <p>{member.tasks}</p>}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+        </div>
       </div>
     </div>
   )
