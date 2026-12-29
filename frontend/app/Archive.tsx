@@ -51,6 +51,29 @@ function ProjectTeam({ project }: { project: Item['project'] }) {
     </span>
   )
 }
+function ProjectTitle({ title }: { title: string }) {
+  // Approximate the title width in em so Latin names and Korean names scale differently.
+  let units = 0
+  for (const char of title.trim()) {
+    units += /[ ilI1.,'|]/.test(char)
+      ? 0.3
+      : /[MW@]/.test(char)
+        ? 0.9
+        : /[ -~]/.test(char)
+          ? 0.56
+          : 1
+  }
+  return (
+    <span
+      className="project-name"
+      title={title}
+      style={{ fontSize: `clamp(var(--title-min), ${150 / Math.max(1, units)}cqi, 1em)` }}
+    >
+      {title}
+    </span>
+  )
+}
+
 function Cover({ item }: { item: Item }) {
   const { cover, title } = item.project
   return <FittedImage className="cover" src={cover} label={title} />
@@ -293,7 +316,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                           IN FOCUS　/　{projectTopic(topics, project.stage)}
                           {!project.link ? ' · 예시' : ''}
                         </small>
-                        <h1>{project.title}</h1>
+                        <h1>
+                          <ProjectTitle title={project.title} />
+                        </h1>
                         <ProjectTeam project={project} />
                         <p>{intro(project).summary}</p>
                       </div>
@@ -382,7 +407,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                     <Link className="project" href={'/projects/' + p.id}>
                       <Cover item={i} />
                       <span className="badge">{projectTopic(topics, p.stage)}</span>
-                      <span className="title">{p.title}</span>
+                      <span className="title">
+                        <ProjectTitle title={p.title} />
+                      </span>
                       <ProjectTeam project={p} />
                       <span className="summary">{intro(p).summary}</span>
                     </Link>
@@ -434,7 +461,9 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                   </Link>
                 )}
               </div>
-              <h1>{current.project.title}</h1>
+              <h1>
+                <ProjectTitle title={current.project.title} />
+              </h1>
               <ProjectTeam project={current.project} />
               <p>{intro(current.project).summary}</p>
               {current.project.link ? (
