@@ -189,6 +189,28 @@ async def save_topic(
     return result
 
 
+@router.get("/manage/preview/{pid}/{key}")
+async def preview(
+    pid: int, key: str, access=Depends(manager), svc: ArchiveService = Depends(service)
+):
+    if not await svc.repo.editable_project(pid, access):
+        raise HTTPException(404)
+    if key == "cover":
+        image = await svc.db.get(CoverImage, pid)
+    else:
+        image = await svc.db.get(FeatureImage, key)
+    if not image or image.project != pid:
+        raise HTTPException(404)
+    return Response(
+        image.data,
+        media_type="image/jpeg",
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.get("/features/{pid}/{key}")
 async def feature(pid: int, key: str, svc: ArchiveService = Depends(service)):
     if not await svc.repo.published(pid):

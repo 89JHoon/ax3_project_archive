@@ -1,3 +1,4 @@
+import ImagePreview from './ImagePreview'
 import { useState } from 'react'
 import { ArrowUp, ArrowDown, X } from 'lucide-react'
 
@@ -22,10 +23,10 @@ async function encode(file: File) {
 
 export default function FeatureImages({
   existing = [],
-  published,
+  token,
 }: {
   existing?: string[]
-  published?: boolean
+  token: string
 }) {
   const [images, set] = useState(existing)
   const [busy, lock] = useState(false)
@@ -75,7 +76,12 @@ export default function FeatureImages({
         const src = saved ? v : 'data:image/jpeg;base64,' + v
         return (
           <div className="feature-file" key={i}>
-            {(!saved || published) && <span style={{ backgroundImage: 'url("' + src + '")' }} />}
+            <ImagePreview
+              src={src}
+              label={'기능 이미지 ' + (i + 1) + ' 미리보기'}
+              token={token}
+              thumbnail
+            />
             기능 {i + 1}
             <button
               type="button"

@@ -19,7 +19,7 @@ const projects = [1, 2].map((id) => ({
   id,
   title: '모바일 테스트 프로젝트',
   description: '소개입니다.',
-  cover: '0',
+  cover: '/api/covers/1',
   gallery: ['/api/features/1/demo'],
   team: 2,
   team_name: '프로젝트팀',
@@ -88,7 +88,12 @@ try {
     if (url.origin !== origin) return route.abort()
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const key = url.pathname.slice(5)
-    if (key === 'features/1/demo') return route.fulfill({ path: 'public/design.png' })
+    if (
+      ['features/1/demo', 'covers/1', 'manage/preview/1/cover', 'manage/preview/1/demo'].includes(
+        key,
+      )
+    )
+      return route.fulfill({ path: 'public/design.png' })
     if (key === 'manage/students/' + member.id + '/approve') {
       assert.equal(url.searchParams.get('requested'), '매니저')
       fixtures['manage/students'] = [{ ...member, permission: 'root', role: '매니저' }]
@@ -372,6 +377,33 @@ try {
     assert.equal(await page.locator('.team-preview').innerText(), '1조(A조)_ KANT')
     await page.locator('.team-editor select').selectOption(student.student_id)
     assert.equal(await page.getByPlaceholder('김민지').inputValue(), student.name)
+    assert.match(await page.locator('.image-guide').innerText(), /1600 × 900px/)
+    if (width === 320) {
+      const portrait = await page.evaluate(() => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 100
+        canvas.height = 400
+        canvas.getContext('2d').fillRect(0, 0, 100, 400)
+        return canvas.toDataURL().split(',')[1]
+      })
+      await page
+        .locator('input[type=file]')
+        .first()
+        .setInputFiles({
+          name: 'portrait.png',
+          mimeType: 'image/png',
+          buffer: Buffer.from(portrait, 'base64'),
+        })
+      const preview = page.locator('.cover-preview img')
+      await preview.scrollIntoViewIfNeeded()
+      await preview.evaluate((img) => img.decode())
+      assert.equal(await preview.evaluate((img) => img.naturalHeight), 400)
+      assert.equal(await preview.evaluate((img) => getComputedStyle(img).objectFit), 'contain')
+      assert.match(
+        await preview.evaluate((img) => getComputedStyle(img.parentElement, '::before').filter),
+        /blur/,
+      )
+    }
     await check('editor')
     console.log(width, 'checked')
   }
@@ -391,6 +423,20 @@ try {
   await page.getByRole('link', { name: '프로젝트 수정' }).click()
   await page.locator('.admin-editor').waitFor()
   assert.equal(await page.getByLabel('작품명').inputValue(), projects[0].title)
+  await page.getByText('현재 대표 이미지').waitFor()
+  for (const selector of ['.cover-preview img', '.feature-thumb img']) {
+    const preview = page.locator(selector).first()
+    await preview.scrollIntoViewIfNeeded()
+    await preview.evaluate((img) => img.decode())
+    assert.match(
+      new URL(await preview.getAttribute('src'), origin).pathname,
+      /^\/api\/manage\/preview\//,
+    )
+  }
+  await page.locator('input[type=file]').first().setInputFiles('public/design.png')
+  await page.locator('.cover-preview img[src^="data:"]').waitFor()
+  await page.getByText('선택 취소', { exact: true }).click()
+  await page.locator('.cover-preview img[src*="/api/manage/preview/"]').waitFor()
   await page.goto(origin + '/projects/2')
   await page.locator('.conversation').waitFor()
   assert.equal(await page.locator('.edit-project').count(), 0)

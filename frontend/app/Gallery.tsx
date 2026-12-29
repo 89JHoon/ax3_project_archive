@@ -1,3 +1,4 @@
+import FittedImage from './FittedImage'
 import { useSyncExternalStore, useState, useRef, useEffect, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Play, Pause, Expand, X } from 'lucide-react'
 
@@ -63,13 +64,9 @@ export default function Gallery({ images, children }: { images: string[]; childr
       >
         <div aria-hidden={index !== 0}>{children}</div>
         {images.map((src, i) => (
-          <div
-            key={src}
-            aria-hidden={index !== i + 1}
-            role="img"
-            aria-label={'기능 화면 ' + (i + 1)}
-            style={{ backgroundImage: 'url("' + src + '")' }}
-          />
+          <div key={src} aria-hidden={index !== i + 1}>
+            <FittedImage className="gallery-feature" src={src} label={'기능 화면 ' + (i + 1)} />
+          </div>
         ))}
       </div>
 

@@ -1034,8 +1034,8 @@ export default function Admin() {
                         placeholder={p && !p.link ? '비워 두면 기존 예시 유지' : 'https://'}
                       />
                     </label>
-                    <CoverField existing={p?.cover} />
-                    <FeatureImages existing={p?.gallery} published={p?.published} />
+                    <CoverField existing={p?.cover} token={token} />
+                    <FeatureImages existing={p?.gallery} token={token} />
                     <TeamEditor token={token} initial={p?.details?.members} />
                     <p>기술 스택과 주요 기능은 한 줄에 하나씩 입력해 주세요.</p>
                     <label>

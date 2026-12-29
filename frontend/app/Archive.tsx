@@ -2,6 +2,7 @@
 import { intro } from './intro'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
+import FittedImage from './FittedImage'
 import Gallery from './Gallery'
 import { Announcements } from './Community'
 import NoticeBell from './NoticeBell'
@@ -52,22 +53,7 @@ function ProjectTeam({ project }: { project: Item['project'] }) {
 }
 function Cover({ item }: { item: Item }) {
   const { cover, title } = item.project
-  return (
-    <div
-      className={cover.length === 1 ? 'cover' : 'cover custom-cover'}
-      role="img"
-      aria-label={title}
-      style={
-        cover.length === 1
-          ? { backgroundPosition: ['2.2%', '51.3%', '97.4%'][+cover] + ' 63.85%' }
-          : {
-              backgroundImage: 'url("' + cover + '")',
-              backgroundSize: 'var(--cover-fit, cover)',
-              backgroundPosition: 'center',
-            }
-      }
-    />
-  )
+  return <FittedImage className="cover" src={cover} label={title} />
 }
 const posts = (i: Item) => i.comments.filter((c) => !c.parent)
 export default function Archive({ projectId = 0 }: { projectId?: number }) {
