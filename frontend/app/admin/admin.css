@@ -394,11 +394,15 @@
   min-height: 42px;
 }
 .team-editor fieldset {
+  scroll-margin-top: 16px;
   min-width: 0;
   padding: 12px 18px 4px;
   border-radius: 16px;
   background: #f5f7fb;
   margin: 12px 0;
+}
+.team-editor fieldset:focus-within {
+  box-shadow: 0 0 0 2px #9bb4f8;
 }
 .team-editor fieldset .admin-line {
   margin-bottom: 12px;

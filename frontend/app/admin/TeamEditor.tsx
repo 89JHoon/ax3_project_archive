@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { Plus, Trash2, CheckCircle2, Search, Pencil, UserRound } from 'lucide-react'
 import { emptyMember, toTeamMember, type MemberEntry, type TeamMember } from '../teamMember'
 
 type Student = { id: string; name: string; track: string; hint: string }
-type Row = { member: TeamMember; manual: boolean; query: string }
-function row(member: TeamMember, manual: boolean): Row {
-  return { member, manual, query: '' }
+type Row = { id: number; member: TeamMember; manual: boolean; query: string }
+function row(id: number, member: TeamMember, manual: boolean): Row {
+  return { id, member, manual, query: '' }
 }
 function matches(student: Student, query: string) {
   const text = [student.name, student.track, student.hint].join(' ').toLowerCase()
@@ -42,11 +42,44 @@ export default function TeamEditor({
     return () => controller.abort()
   }, [token])
   const [rows, setRows] = useState(() =>
-    initial.map((entry) => {
+    initial.map((entry, index) => {
       const member = toTeamMember(entry)
-      return row(member, !member.student_id)
+      return row(index, member, !member.student_id)
     }),
   )
+  const nextId = useRef(initial.length)
+  const firstRow = useRef<HTMLFieldSetElement>(null)
+  const adding = useRef(false)
+  function focusFirstRow() {
+    const field = firstRow.current
+    if (!field) return
+    field
+      .querySelector<HTMLInputElement>('input:not([type=checkbox])')
+      ?.focus({ preventScroll: true })
+    field.scrollIntoView({ block: 'start' })
+  }
+  useLayoutEffect(() => {
+    if (!adding.current) return
+    adding.current = false
+    focusFirstRow()
+  }, [rows])
+  function addMember() {
+    const first = rows[0]
+    if (
+      first &&
+      !first.member.student_id &&
+      !first.member.name.trim() &&
+      !first.member.tasks.trim() &&
+      !first.query.trim() &&
+      !first.member.leader
+    ) {
+      focusFirstRow()
+      return
+    }
+    adding.current = true
+    const added = row(nextId.current++, emptyMember(), false)
+    setRows((old) => [added, ...old])
+  }
   const members = rows.map((r) => r.member)
   function patch(index: number, change: Partial<Row>) {
     setRows((old) => old.map((r, i) => (i === index ? { ...r, ...change } : r)))
@@ -58,11 +91,7 @@ export default function TeamEditor({
     <section className="team-editor">
       <div className="admin-line">
         <h3>팀원 소개 · {members.length}명</h3>
-        <button
-          type="button"
-          disabled={members.length >= 50}
-          onClick={() => setRows([...rows, row(emptyMember(), false)])}
-        >
+        <button type="button" disabled={members.length >= 50} onClick={addMember}>
           <Plus />
           팀원 추가
         </button>
@@ -73,11 +102,11 @@ export default function TeamEditor({
       </p>
       <p>공개에 동의한 정보만 입력해 주세요.</p>
       <input type="hidden" name="members" value={JSON.stringify(members)} />
-      {rows.map(({ member: m, manual, query }, i) => {
+      {rows.map(({ id, member: m, manual, query }, i) => {
         const linked = students?.find((student) => student.id === m.student_id)
         const results = students?.filter((student) => matches(student, query)) ?? []
         return (
-          <fieldset key={i}>
+          <fieldset key={id} ref={i === 0 ? firstRow : undefined}>
             <div className="admin-line">
               <b>팀원 {i + 1}</b>
               <button
