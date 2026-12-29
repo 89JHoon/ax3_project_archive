@@ -1772,8 +1772,37 @@ html:has(.image-viewer[open]) {
   height: calc(100dvh - 144px);
   background: center/contain no-repeat;
 }
-.image-viewer .custom-cover {
-  --cover-fit: contain;
+.gallery-feature {
+  width: 100%;
+  height: 100%;
+}
+.fitted-image.custom-cover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-size: 0 0;
+  background-repeat: no-repeat;
+  background-color: #18263a;
+}
+.fitted-image::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  background: center / cover no-repeat;
+  background-image: inherit;
+  filter: blur(18px) brightness(0.68);
+  pointer-events: none;
+}
+.image-viewer .fitted-image::before {
+  display: none;
+}
+.fitted-image > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 13px;
 }
 .image-viewer .cover:not(.custom-cover) {
   background-image: url(/design.png);

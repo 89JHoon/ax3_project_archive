@@ -279,12 +279,8 @@ class ArchiveRepository:
         project.deleted = deleted
         return True
 
-    async def save(self, pid, fields, details, access):
-        project = (
-            await self.db.get(Project, pid, with_for_update=True)
-            if pid
-            else Project(owner=access[1])
-        )
+    async def editable_project(self, pid, access, *, lock=False):
+        project = await self.db.get(Project, pid, with_for_update=lock)
         if (
             project is None
             or project.deleted
@@ -294,6 +290,16 @@ class ArchiveRepository:
                 and not await self.db.get(Collaborator, (pid, access[1]))
             )
         ):
+            return None
+        return project
+
+    async def save(self, pid, fields, details, access):
+        project = (
+            await self.editable_project(pid, access, lock=True)
+            if pid
+            else Project(owner=access[1])
+        )
+        if project is None:
             return None
         gallery = fields.pop("gallery", None)
         image = fields.pop("image", None)
