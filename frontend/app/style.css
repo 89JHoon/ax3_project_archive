@@ -521,13 +521,27 @@ h3 {
   flex: 1;
   min-width: 0;
 }
-.visit small {
-  display: block;
-  margin-top: 3px;
+.detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.edit-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid #ffffff47;
+  border-radius: 10px;
   font-size: 13px;
-  font-weight: 500;
-  color: #304968;
-  overflow-wrap: anywhere;
+  color: #deebff;
+}
+.edit-project:hover,
+.edit-project:focus-visible {
+  background: #ffffff1a;
+  border-color: #bfdeff;
 }
 .site-empty {
   border: 1px dashed #61738d;

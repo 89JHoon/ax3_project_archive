@@ -17,7 +17,7 @@ import { teamLabel } from '../team'
 import { Plus, Pencil, Trash2, RotateCcw, ArrowLeft } from 'lucide-react'
 import './admin.css'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import type { Details } from '../ProjectDetails'
 function readDetails(data: FormData) {
   const lines = (key: string) =>
@@ -482,7 +482,21 @@ export default function Admin() {
   const [feedback, report] = useState('')
   const [token, authorize] = useState('')
   const p = items?.find((i) => i.project.id === id)?.project
-  async function request(data?: FormData, target?: RecordItem['project'], google = false) {
+  const startEditing = useEffectEvent((pid: number) => {
+    void request(undefined, undefined, true, pid)
+  })
+  useEffect(() => {
+    const pid = Number(new URLSearchParams(window.location.search).get('edit'))
+    if (!Number.isSafeInteger(pid) || pid <= 0) return
+    const timer = window.setTimeout(() => startEditing(pid), 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+  async function request(
+    data?: FormData,
+    target?: RecordItem['project'],
+    google = false,
+    requestedId = 0,
+  ) {
     if (busy) return
     if (
       target &&
@@ -605,12 +619,19 @@ export default function Admin() {
       const topicList = await fetch('/api/topics', { cache: 'no-store' })
       if (!topicList.ok) throw Error('프로젝트 주제를 불러오지 못했어요.')
       setTopics(await topicList.json())
-      switchTab(level === 'own' ? '프로젝트' : '대시보드')
+      const records: RecordItem[] = await r.json()
+      switchTab(level === 'own' || requestedId ? '프로젝트' : '대시보드')
       setScope(level)
-      set(await r.json())
+      set(records)
       change('')
       authorize(access)
-      edit(-1)
+      const allowed =
+        requestedId && records.some(({ project }) => project.id === requestedId && !project.deleted)
+      edit(allowed ? requestedId : -1)
+      if (requestedId) {
+        window.history.replaceState(null, '', '/admin')
+        if (!allowed) notify('수정 권한이 없거나 삭제된 프로젝트예요.')
+      }
     } catch (e) {
       notify(e instanceof Error ? e.message : '연결을 확인해 주세요.')
     } finally {

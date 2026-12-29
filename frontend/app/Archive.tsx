@@ -9,10 +9,11 @@ import Login from './Login'
 import ProjectDetails, { type Details } from './ProjectDetails'
 import Link from 'next/link'
 import { shuffleBanner, reconcileBanner } from './banner'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Users,
   Globe,
+  Pencil,
   Link2,
   ArrowLeft,
   ArrowRight,
@@ -73,6 +74,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   const [topics, setTopics] = useState<Topic[]>([])
   const [banner, setBanner] = useState<number[]>([])
   const [items, set] = useState<Item[]>([]),
+    [editableId, setEditableId] = useState(0),
     [manage, setManage] = useState(false),
     [role, setRole] = useState(''),
     [track, setTrack] = useState(''),
@@ -94,22 +96,39 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
   function write(value: string) {
     setDrafts((old) => ({ ...old, [draftKey]: value }))
   }
-  async function load(signal?: AbortSignal, includeBanner = true) {
-    const r = await fetch('/api/archive', { cache: 'no-store', signal })
-    if (!r.ok) throw Error()
-    const data = await r.json()
-    if (includeBanner) {
-      const shuffled = shuffleBanner(data.items.map((item: Item) => item.project.id))
-      setBanner((previous) => reconcileBanner(previous, shuffled))
-    }
-    setTopics(data.topics)
-    set(data.items)
-    identify(data.name)
-    setManage(['admin', 'own', 'root'].includes(data.permission))
-    setRole(data.role || '')
-    setTrack(data.track || '')
-    loaded(true)
-  }
+  const load = useCallback(
+    async (signal?: AbortSignal, includeBanner = true) => {
+      const r = await fetch('/api/archive', { cache: 'no-store', signal })
+      if (!r.ok) throw Error()
+      const data = await r.json()
+      if (includeBanner) {
+        const shuffled = shuffleBanner(data.items.map((item: Item) => item.project.id))
+        setBanner((previous) => reconcileBanner(previous, shuffled))
+      }
+      setTopics(data.topics)
+      set(data.items)
+      identify(data.name)
+      setManage(['admin', 'own', 'root'].includes(data.permission))
+      setRole(data.role || '')
+      setTrack(data.track || '')
+      loaded(true)
+      if (!projectId) return
+      const fullAccess = ['admin', 'root'].includes(data.permission)
+      setEditableId(fullAccess ? projectId : 0)
+      if (data.permission === 'own') {
+        try {
+          const response = await fetch('/api/me', { cache: 'no-store', signal })
+          if (!response.ok) return
+          const account = await response.json()
+          if (!signal?.aborted && account.projects.some((p: { id: number }) => p.id === projectId))
+            setEditableId(projectId)
+        } catch {
+          // Keep the public page usable when personal activity is unavailable.
+        }
+      }
+    },
+    [projectId],
+  )
   useEffect(() => {
     const controller = new AbortController()
     async function start() {
@@ -121,7 +140,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
     }
     void start()
     return () => controller.abort()
-  }, [projectId])
+  }, [projectId, load])
   function close() {
     open(0)
     ask(null)
@@ -421,7 +440,14 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
               <Cover item={current} />
             </Gallery>
             <div className="info">
-              <small>AX³　 /　 {projectTopic(topics, current.project.stage)}</small>
+              <div className="detail-heading">
+                <small>AX³　 /　 {projectTopic(topics, current.project.stage)}</small>
+                {editableId === current.project.id && (
+                  <Link className="edit-project" href={`/admin?edit=${current.project.id}`}>
+                    <Pencil size={14} aria-hidden /> 프로젝트 수정
+                  </Link>
+                )}
+              </div>
               <h1>{current.project.title}</h1>
               <ProjectTeam project={current.project} />
               <p>{intro(current.project).summary}</p>
@@ -433,9 +459,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
                   rel="noopener noreferrer"
                 >
                   <Globe aria-hidden />
-                  <span>
-                    팀 사이트 방문하기<small>{current.project.link}</small>
-                  </span>
+                  <span>팀 사이트 방문하기</span>
                   <ArrowUpRight aria-hidden />
                   <span className="sr-only">새 탭에서 열기</span>
                 </a>
