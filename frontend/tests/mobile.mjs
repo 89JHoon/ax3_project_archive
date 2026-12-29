@@ -366,6 +366,10 @@ try {
     await page.getByText('프로젝트 등록', { exact: true }).first().click()
     await page.locator('.admin-editor').waitFor()
     await page.getByRole('button', { name: '팀원 추가' }).click()
+    const picker = page.locator('.member-picker').first()
+    const search = picker.getByRole('searchbox')
+    assert.equal(await search.evaluate((el) => el.validity.valid), false)
+    await picker.getByText('직접 입력').click()
     await page.getByPlaceholder('김민지').fill('민지')
     await page.getByLabel('팀장', { exact: true }).check()
     await page.getByLabel('담당 기능').fill('검색 구현')
@@ -375,8 +379,27 @@ try {
     assert.equal(await page.locator('.link-fields input[type=url]').count(), 2)
     await page.locator('input[name=team_name]').fill('KANT')
     assert.equal(await page.locator('.team-preview').innerText(), '1조(A조)_ KANT')
-    await page.locator('.team-editor select').selectOption(student.student_id)
+    await picker.getByText('수강생 연결').click()
+    assert.equal(await search.inputValue(), '민지')
+    await picker.getByText(/검색 결과가 없어요/).waitFor()
+    await search.fill('ax3 수아')
+    await picker.getByRole('button', { name: /김수아/ }).click()
+    await picker.getByText('연결됨').waitFor()
+    const currentMember = async () =>
+      JSON.parse(await page.locator('input[name=members]').inputValue())[0]
+    assert.deepEqual(await currentMember(), {
+      ...team[0],
+      name: student.name,
+      student_id: student.student_id,
+    })
+    await page.getByRole('button', { name: '팀원 추가' }).click()
+    assert.equal(await page.getByRole('button', { name: /김수아.*추가됨/ }).isDisabled(), true)
+    await page.getByRole('button', { name: '팀원 2 삭제' }).click()
+    await picker.getByText('직접 입력').click()
     assert.equal(await page.getByPlaceholder('김민지').inputValue(), student.name)
+    assert.equal((await currentMember()).student_id, undefined)
+    await picker.getByText('수강생 연결').click()
+    await picker.getByRole('button', { name: /김수아/ }).click()
     assert.match(await page.locator('.image-guide').innerText(), /1600 × 900px/)
     if (width === 320) {
       const portrait = await page.evaluate(() => {
