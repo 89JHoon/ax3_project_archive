@@ -389,17 +389,11 @@
   color: #9c3845;
   font-size: 13px;
 }
-.member-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: center;
-}
 .member-fields label:last-child {
   display: flex;
   align-items: center;
-  padding-top: 12px;
-  white-space: nowrap;
+  min-height: 44px;
+  margin: 4px 0;
 }
 .member-fields input[type='checkbox'] {
   margin: 0;
@@ -430,14 +424,118 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.team-editor fieldset select {
+.member-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #e5ebf5;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.team-editor .member-picker button {
+  color: #465774;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.member-picker .member-modes button[aria-pressed='true'] {
+  background: #304fcc;
+  color: white;
+  box-shadow: 0 2px 5px #1d336326;
+}
+.member-picker small {
   display: block;
-  width: 100%;
-  max-width: 100%;
-  margin: 7px 0 18px;
-  background: white;
-  text-overflow: ellipsis;
+  color: #52617a;
+  font-size: 13px;
   font-weight: 400;
+}
+.member-picker input[type='search'] {
+  padding-left: 38px;
+  margin: 0 0 8px;
+}
+.student-search {
+  position: relative;
+}
+.student-search svg {
+  position: absolute;
+  top: 15px;
+  left: 13px;
+  color: #576889;
+}
+.member-picker input:not([type='search']) {
+  margin-bottom: 6px;
+}
+.student-results,
+.linked-member {
+  background: white;
+  border: 1px solid #dae2ef;
+  border-radius: 12px;
+  margin-top: 8px;
+}
+.student-results {
+  max-height: 205px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.member-picker .student-results button,
+.linked-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 0;
+  color: #162642;
+}
+.student-results button + button {
+  border-top: 1px solid #edf1f6;
+}
+.student-results button:enabled:hover,
+.student-results button:focus-visible {
+  background: #eef3ff;
+}
+.student-results button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.student-results button span:first-child,
+.linked-member div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.student-results button span:last-child,
+.member-picker .linked-member button {
+  color: #304fcc;
+  flex: none;
+  font-size: 13px;
+}
+.linked-member {
+  background: #effbf7;
+  border-color: #a3dccb;
+  border-radius: 12px;
+}
+.linked-member strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #087354;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.member-picker .linked-member button {
+  background: white;
+  border: 1px solid #d2deea;
+  padding: 0 12px;
+}
+@media (max-width: 410px) {
+  .member-modes svg {
+    display: none;
+  }
+  .team-editor .member-modes button {
+    font-size: 13px;
+  }
 }
 .name-history {
   font-size: 13px;
