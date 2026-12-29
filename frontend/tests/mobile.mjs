@@ -535,13 +535,35 @@ try {
           return [width, height, x + scrollX, y + scrollY]
         }),
       )
+    for (const selector of ['.spot-text .project-name', '.gallery .project-name']) {
+      const sizes = await page.locator(selector).evaluateAll((nodes) =>
+        nodes.map((n) => ({
+          size: parseFloat(getComputedStyle(n).fontSize),
+          lines: n.offsetHeight / parseFloat(getComputedStyle(n).lineHeight),
+          long: n.textContent.includes('긴 프로젝트'),
+        })),
+      )
+      assert.ok(sizes.find((s) => s.long).size < sizes.find((s) => !s.long).size)
+      assert.ok(sizes.every((s) => s.lines <= 2.1 && s.size >= 16))
+    }
     const initial = await layout()
     for (let i = 0; i < 5; i++) {
       await page.getByRole('button', { name: '다음 작품' }).click()
       assert.deepEqual(await layout(), initial, '배너 영역 이동 ' + width)
       assert.equal(await page.locator('.spot').getByRole('heading').count(), 1)
     }
-    console.log(width, 'banner stable')
+    await page.goto(origin + '/projects/2')
+    const title = page.locator('.info .project-name')
+    assert.equal(await title.innerText(), fixtures.archive.items[1].project.title.trim())
+    assert.ok(
+      await title.evaluate(
+        (n) =>
+          parseFloat(getComputedStyle(n).fontSize) <
+            parseFloat(getComputedStyle(n.parentElement).fontSize) &&
+          n.scrollWidth <= n.clientWidth + 1,
+      ),
+    )
+    console.log(width, 'banner stable, titles fit')
   }
   assert.deepEqual(issues, [])
 } finally {
