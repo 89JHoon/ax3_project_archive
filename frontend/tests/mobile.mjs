@@ -404,7 +404,15 @@ try {
     })
     await page.getByRole('button', { name: '팀원 추가' }).click()
     assert.equal(await page.getByRole('button', { name: /김수아.*추가됨/ }).isDisabled(), true)
-    await page.getByRole('button', { name: '팀원 2 삭제' }).click()
+    assert.ok(
+      await search.evaluate(
+        (el) => el === document.activeElement && el.getBoundingClientRect().bottom <= innerHeight,
+      ),
+    )
+    await page.getByRole('button', { name: '팀원 추가' }).click()
+    assert.equal(await page.locator('.team-editor fieldset').count(), 2)
+    await page.getByRole('button', { name: '팀원 1 삭제' }).click()
+    assert.equal((await currentMember()).student_id, student.student_id)
     await picker.getByText('직접 입력').click()
     assert.equal(await page.getByPlaceholder('김민지').inputValue(), student.name)
     assert.equal((await currentMember()).student_id, undefined)
@@ -460,6 +468,20 @@ try {
     await page.locator('.admin-editor .admin-project-link').getAttribute('href'),
     '/projects/1',
   )
+  const beforeAdd = JSON.parse(await page.locator('input[name=members]').inputValue())
+  await page.getByRole('button', { name: '팀원 추가' }).click()
+  assert.ok(
+    await page
+      .locator('.team-editor fieldset')
+      .first()
+      .getByRole('searchbox')
+      .evaluate((el) => el === document.activeElement),
+  )
+  assert.deepEqual(
+    JSON.parse(await page.locator('input[name=members]').inputValue()).slice(1),
+    beforeAdd,
+  )
+  await page.getByRole('button', { name: '팀원 1 삭제' }).click()
   await page.getByText('현재 대표 이미지').waitFor()
   for (const selector of ['.cover-preview img', '.feature-thumb img']) {
     const preview = page.locator(selector).first()
