@@ -33,12 +33,20 @@ class TeamMember(BaseModel):
 
 
 class Details(BaseModel):
+    overview: str = ""
     members: list[Union[str, TeamMember]] = Field(default_factory=list, max_length=50)
     stack: list[str] = Field(default_factory=list, max_length=50)
     features: list[str] = Field(default_factory=list, max_length=30)
     github: Optional[HttpUrl] = None
 
     notion: Optional[HttpUrl] = None
+
+    @model_serializer(mode="wrap")
+    def serialize_details(self, handler):
+        data = handler(self)
+        if "overview" not in self.model_fields_set:
+            data.pop("overview", None)
+        return data
 
     @field_validator("notion")
     @classmethod

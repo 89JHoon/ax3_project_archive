@@ -1,4 +1,5 @@
 'use client'
+import { intro } from '../intro'
 import ProfileFields from '../ProfileFields'
 import { type Topic, projectTopic, topicLabel } from '../topics'
 import { Announcements, Reports } from '../Community'
@@ -25,6 +26,7 @@ function readDetails(data: FormData) {
       .map((s) => s.trim())
       .filter(Boolean)
   const details = {
+    overview: String(data.get('overview') ?? '').trim(),
     notion: String(data.get('notion') ?? '').trim() || null,
     members: JSON.parse(String(data.get('members') || '[]')),
     features: lines('features'),
@@ -983,8 +985,23 @@ export default function Admin() {
                     </label>
                     <TeamFields number={p?.team} name={p?.team_name ?? ''} />
                     <label>
-                      소개
-                      <textarea name="description" required defaultValue={p?.description} />
+                      한 줄 소개 (최대 40자)
+                      <input
+                        name="description"
+                        required
+                        maxLength={40}
+                        defaultValue={intro(p).summary}
+                        placeholder="예시) 가까운 러닝 크루를 찾고 함께 달리는 서비스"
+                      />
+                    </label>
+                    <label>
+                      상세 설명 (선택)
+                      <textarea
+                        name="overview"
+                        rows={6}
+                        defaultValue={intro(p).overview}
+                        placeholder="어떤 문제를 해결하고 싶었나요? 팀의 기획 의도와 사용 방법을 소개해 주세요."
+                      />
                     </label>
                     <label>
                       배포 주소

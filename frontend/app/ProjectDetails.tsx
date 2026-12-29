@@ -1,4 +1,5 @@
 'use client'
+import { intro } from './intro'
 import { toTeamMember, type MemberEntry } from './teamMember'
 import Link from 'next/link'
 import { useRef } from 'react'
@@ -8,6 +9,7 @@ import { projectTopic, type Topic } from './topics'
 import ProjectLinks from './ProjectLinks'
 
 export type Details = {
+  overview?: string
   members: MemberEntry[]
   stack: string[]
   features: string[]
@@ -22,6 +24,7 @@ const examples: Record<string, string[]> = {
 }
 
 type Project = {
+  description: string
   id: number
   title: string
   stage: number
@@ -105,6 +108,7 @@ export default function ProjectDetails({
   projects: Project[]
   topics: Topic[]
 }) {
+  const { overview } = intro(project)
   const sample = !project.link && !project.details
   const data: Details = project.details ?? {
     members: sample
@@ -130,6 +134,12 @@ export default function ProjectDetails({
       )}
       <div className="profile-grid">
         <section>
+          {overview && (
+            <>
+              <h2>프로젝트 소개</h2>
+              <p className="project-overview">{overview}</p>
+            </>
+          )}
           <h2>주요 기능</h2>
           {data.features.map((text, i) => (
             <div className="feature-row" key={i}>

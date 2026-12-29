@@ -129,7 +129,7 @@ h1 {
   line-height: 1.12;
 }
 .spot-text p {
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 1;
   color: #cad3e1;
   word-break: keep-all;
   font-size: clamp(14px, 1.25vw, 17px);
@@ -250,6 +250,13 @@ nav button[aria-pressed='true'] {
   letter-spacing: -0.035em;
   margin: 0 20px;
 }
+.project-overview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  color: #414e61;
+  margin-bottom: 32px;
+}
 .summary {
   margin: 8px 20px 20px;
   color: #606c7d;
@@ -258,7 +265,7 @@ nav button[aria-pressed='true'] {
   word-break: keep-all;
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
