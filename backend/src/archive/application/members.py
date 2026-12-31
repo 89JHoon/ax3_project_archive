@@ -6,6 +6,9 @@ from ..domain.identifiers import portfolio_id
 from ..infrastructure.models import (
     Collaborator,
     Comment,
+    Inquiry,
+    InquiryMail,
+    InquiryPost,
     Like,
     LoginSession,
     MemberEvent,
@@ -30,6 +33,20 @@ async def purge_expired(db):
             .with_for_update()
         )
     )
+    stale = list(
+        await db.scalars(
+            select(Inquiry.id)
+            .where(
+                (Inquiry.updated <= int(time()) - 90 * 86400)
+                | Inquiry.owner.in_([s.visitor for s in expired])
+            )
+            .with_for_update()
+        )
+    )
+    if stale:
+        for model in (InquiryPost, InquiryMail):
+            await db.execute(delete(model).where(model.inquiry.in_(stale)))
+        await db.execute(delete(Inquiry).where(Inquiry.id.in_(stale)))
     if not expired:
         return
     ids = {portfolio_id(s.visitor) for s in expired}

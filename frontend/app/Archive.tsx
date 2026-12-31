@@ -1,4 +1,5 @@
 'use client'
+import SupportLink from './SupportLink'
 import { intro } from './intro'
 import { type Topic, topicLabel, projectTopic } from './topics'
 import { teamLabel } from './team'
@@ -270,6 +271,7 @@ export default function Archive({ projectId = 0 }: { projectId?: number }) {
             <Search />
           </label>
         )}
+        <SupportLink />
         <button className="about" onClick={() => open(-1)}>
           소개
         </button>

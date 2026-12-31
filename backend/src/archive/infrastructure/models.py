@@ -1,5 +1,5 @@
 from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, LargeBinary, String
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, deferred
 
 Base = declarative_base()
 
@@ -156,3 +156,49 @@ class Report(Base):
     created = Column(Integer, nullable=False)
     status = Column(String(20), nullable=False)
     active_key = Column(String, unique=True)
+
+
+class Inquiry(Base):
+    __tablename__ = "inquiries"
+    id = Column(String(32), primary_key=True)
+    owner = Column(ForeignKey("visitors.token"), index=True)
+    email = Column(String(254), nullable=False, index=True)
+    name = Column(String(50), nullable=False)
+    track = Column(String(80), nullable=False)
+    category = Column(String(32), nullable=False)
+    title = Column(String(100), nullable=False)
+    status = Column(String(20), nullable=False)
+    created = Column(Integer, nullable=False)
+    updated = Column(Integer, nullable=False, index=True)
+    unread_root = Column(Boolean, nullable=False)
+    unread_user = Column(Boolean, nullable=False)
+    image = deferred(Column(LargeBinary))
+
+
+class InquiryPost(Base):
+    __tablename__ = "inquiry_posts"
+    id = Column(Integer, primary_key=True)
+    inquiry = Column(
+        ForeignKey("inquiries.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    staff = Column(Boolean, nullable=False)
+    body = Column(String, nullable=False)
+    created = Column(Integer, nullable=False)
+
+
+class InquiryAccess(Base):
+    __tablename__ = "inquiry_access"
+    key = Column(String(64), primary_key=True)
+    email = Column(String(254), nullable=False)
+    proof = Column(String(64))
+    attempts = Column(Integer, nullable=False, default=0)
+    expires = Column(Integer, nullable=False)
+
+
+class InquiryMail(Base):
+    __tablename__ = "inquiry_mail"
+    id = Column(String(32), primary_key=True)
+    inquiry = Column(ForeignKey("inquiries.id", ondelete="CASCADE"), nullable=False)
+    staff = Column(Boolean, nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
+    due = Column(Integer, nullable=False)

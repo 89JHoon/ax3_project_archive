@@ -8,3 +8,4 @@ python-dotenv>=1
 PyJWT>=2.10,<3
 google-auth[requests]>=2.35,<3
 Pillow>=11.3
+requests>=2.32,<3

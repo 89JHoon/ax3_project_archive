@@ -17,9 +17,11 @@ from src.archive.domain.rules import (
     UnknownVisitor,
     WrongThread,
 )
+from src.archive.infrastructure import support_mail
 from src.archive.infrastructure.database import build_engine, initialize
 from src.archive.presentation.limits import WriteLimits
 from src.archive.presentation.routes import router
+from src.archive.presentation.support import router as support_router
 from src.config import Settings
 
 
@@ -45,10 +47,14 @@ def create_app(settings: Optional[Settings] = None):
             if config.initial_root_id:
                 async with app.state.sessions.begin() as db:
                     await IdentityService(db).initialize_root(config.initial_root_id)
+            mailer = asyncio.create_task(support_mail.worker(app.state))
             worker = asyncio.create_task(cleanup(app.state.sessions))
             try:
                 yield
             finally:
+                mailer.cancel()
+                with suppress(asyncio.CancelledError):
+                    await mailer
                 worker.cancel()
                 with suppress(asyncio.CancelledError):
                     await worker
@@ -74,12 +80,13 @@ def create_app(settings: Optional[Settings] = None):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(
-            ("/manage", "/auth", "/admin", "/me", "/notifications")
+            ("/support", "/manage", "/auth", "/admin", "/me", "/notifications")
         ):
             response.headers["Cache-Control"] = "private, no-store"
         return response
 
     app.include_router(router)
+    app.include_router(support_router)
 
     @app.get("/health")
     async def health():

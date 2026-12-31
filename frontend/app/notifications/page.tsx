@@ -1,4 +1,5 @@
 'use client'
+import SupportLink from '../SupportLink'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -71,6 +72,7 @@ export default function Notifications() {
           </button>
         )}
       </section>
+      <SupportLink notices />
       <nav>
         <button aria-pressed={!only} onClick={() => filter(false)}>
           전체

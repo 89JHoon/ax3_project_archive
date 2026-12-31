@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import ProfileFields from './ProfileFields'
 
 import Script from 'next/script'
@@ -230,6 +231,7 @@ export default function Login({ done, cancel }: { done: () => void; cancel?: () 
         </>
       )}
       <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-600 underline">
+        <Link href="/support">로그인 문제 · 문의하기</Link>
         <a href="/terms" target="_blank" rel="noopener">
           이용약관
         </a>

@@ -36,6 +36,20 @@ def build_engine(url):
 
 def ensure_schema(connection):
     Base.metadata.create_all(connection)
+    if connection.dialect.name == "postgresql":
+        # Only the backend table owner needs access, including on Supabase.
+        for table in ("inquiries", "inquiry_posts", "inquiry_access", "inquiry_mail"):
+            connection.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
+            connection.execute(text(f"REVOKE ALL ON {table} FROM PUBLIC"))
+        for role in ("anon", "authenticated"):
+            if connection.scalar(
+                text("SELECT 1 FROM pg_roles WHERE rolname=:role"), {"role": role}
+            ):
+                connection.execute(
+                    text(
+                        f"REVOKE ALL ON inquiries, inquiry_posts, inquiry_access, inquiry_mail FROM {role}"
+                    )
+                )
     if connection.scalar(select(Topic.id).limit(1)) is None:
         for number, title, description in [
             (
