@@ -416,17 +416,19 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
                   />
                 </label>
               </div>
-              <label>
-                답변 알림 이메일
-                <input
-                  name="email"
-                  required
-                  type="email"
-                  maxLength={254}
-                  defaultValue={home.email}
-                  readOnly={!home.member}
-                />
-              </label>
+              {home.mail && (
+                <label>
+                  답변 알림 이메일
+                  <input
+                    name="email"
+                    required
+                    type="email"
+                    maxLength={254}
+                    defaultValue={home.email}
+                    readOnly={!home.member}
+                  />
+                </label>
+              )}
               <label>
                 문의 유형
                 <select name="category">
@@ -456,8 +458,8 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
               <p>개인정보를 가린 JPG·PNG·WebP 1장, 최대 3MB</p>
               <label className="consent">
                 <input required type="checkbox" name="consent" />
-                문의 처리 및 알림을 위해 이름·트랙·이메일·문의 내용과 첨부 사진을 마지막 활동 후
-                90일간 보관하는 데 동의합니다.{' '}
+                문의 처리 및 알림을 위해 이름·트랙{home.mail ? '·이메일' : ''}·문의 내용과 첨부
+                사진을 마지막 활동 후 90일간 보관하는 데 동의합니다.{' '}
                 <Link href="/privacy" target="_blank">
                   개인정보 처리방침 ↗
                 </Link>
@@ -472,7 +474,7 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
               </small>
               <h2>{thread.title}</h2>
               <p>
-                {thread.name} {thread.track} · {thread.email}
+                {thread.name} {thread.track} {thread.email && '· ' + thread.email}
               </p>
               {thread.posts.map((p, i) => (
                 <article key={i} data-staff={p.staff}>

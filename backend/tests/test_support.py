@@ -53,7 +53,8 @@ class SupportTests(ArchiveCase):
         c.delete("/support/session").raise_for_status()
         self.assertFalse(c.get("/support").json()["items"])
 
-    def test_private(self):
+    @patch("src.archive.presentation.support.configured", return_value=True)
+    def test_private(self, _configured):
         root = self.client
         enroll(root, "운영자")
         headers = self.admin_headers()
@@ -152,7 +153,8 @@ class SupportTests(ArchiveCase):
 
         c = self.client
         enroll(c, "회원")
-        c.post("/support", json=ticket).raise_for_status()
+        with patch("src.archive.presentation.support.configured", return_value=True):
+            c.post("/support", json=ticket).raise_for_status()
         state = SimpleNamespace(
             sessions=self.app.state.sessions,
             settings=replace(
@@ -178,3 +180,21 @@ class SupportTests(ArchiveCase):
 
         c.portal.call(cleanup)
         self.assertFalse(c.get("/support").json()["items"])
+
+    def test_site_only(self):
+        from sqlalchemy import select
+
+        from src.archive.infrastructure.models import InquiryMail
+
+        c = self.client
+        enroll(c, "회원")
+        payload = ticket.copy()
+        del payload["email"]
+        tid = c.post("/support", json=payload).json()["id"]
+        self.assertEqual(c.post("/support/" + tid + "/open").json()["email"], "")
+
+        async def check():
+            async with self.app.state.sessions() as db:
+                self.assertIsNone(await db.scalar(select(InquiryMail)))
+
+        c.portal.call(check)

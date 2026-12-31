@@ -20,6 +20,7 @@ from ..infrastructure.models import (
     Student,
     Visitor,
 )
+from ..infrastructure.support_mail import configured
 from .login import current_visitor, set_cookie
 
 router = APIRouter(prefix="/support", tags=["support"])
@@ -40,6 +41,11 @@ class Verify(BaseModel):
 
 
 class NewTicket(Address):
+    email: str = Field(
+        default="",
+        max_length=254,
+        pattern=r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$",
+    )
     category: Literal[
         "로그인·회원가입", "권한 요청", "프로젝트", "오류 신고", "기능 제안", "기타"
     ]
@@ -226,7 +232,7 @@ async def listing(request: Request, inbox: bool = False, user=Depends(actor)):
         "email": user["email"],
         "name": user["name"],
         "track": user["track"],
-        "mail": support_mail.configured(state.settings),
+        "mail": configured(state.settings),
         "items": rows,
     }
 
@@ -238,7 +244,8 @@ def enqueue(db, t, staff):
 @router.post("")
 async def create(request: Request, data: NewTicket, user=Depends(actor)):
     scope(user, False)
-    email = data.email.lower()
+    mail = configured(request.app.state.settings)
+    email = data.email.lower() if mail or not user["owner"] else ""
     if not user["owner"] and email != user["email"]:
         raise HTTPException(403, "인증한 이메일을 사용해 주세요.")
     name = user["name"] or data.name
@@ -271,7 +278,8 @@ async def create(request: Request, data: NewTicket, user=Depends(actor)):
         db.add(t)
         await db.flush()
         db.add(InquiryPost(inquiry=t.id, body=data.body, staff=False, created=now))
-        enqueue(db, t, True)
+        if mail:
+            enqueue(db, t, True)
         return summary(t, False)
 
 
@@ -346,5 +354,6 @@ async def reply(
                 staff=inbox,
             )
         )
-        enqueue(db, t, not inbox)
+        if configured(request.app.state.settings) and (not inbox or t.email):
+            enqueue(db, t, not inbox)
         return summary(t, inbox)
