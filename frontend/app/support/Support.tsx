@@ -2,7 +2,7 @@
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Mail, LockKeyhole, MessageSquarePlus, Inbox } from 'lucide-react'
+import { ArrowLeft, LockKeyhole, MessageSquarePlus, Inbox } from 'lucide-react'
 import './support.css'
 
 const categories = ['로그인·회원가입', '권한 요청', '프로젝트', '오류 신고', '기능 제안', '기타']
@@ -18,7 +18,7 @@ type Ticket = {
 type Thread = Ticket & {
   name: string
   track: string
-  email: string
+  guest: boolean
   image: boolean
   posts: { staff: boolean; body: string; created: number }[]
 }
@@ -28,8 +28,7 @@ type Home = {
   name: string
   track: string
   root: boolean
-  email: string
-  mail: boolean
+  verified: boolean
   items: Ticket[]
 }
 function when(t: number) {
@@ -59,24 +58,23 @@ async function encode(file: File) {
     reader.readAsDataURL(file)
   })
 }
-export default function SupportPage({ contact }: { contact?: string }) {
+export default function SupportPage() {
   return (
     <Suspense>
-      <Route contact={contact} />
+      <Route />
     </Suspense>
   )
 }
-function Route({ contact }: { contact?: string }) {
+function Route() {
   const inbox = useSearchParams().get('inbox') === '1'
-  return <Support contact={contact} key={String(inbox)} inbox={inbox} />
+  return <Support key={String(inbox)} inbox={inbox} />
 }
-function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
+function Support({ inbox }: { inbox: boolean }) {
   const [home, setHome] = useState<Home>()
 
   const [thread, setThread] = useState<Thread>()
   const [writing, write] = useState(false)
-  const [email, setEmail] = useState('')
-  const [sent, setSent] = useState(false)
+  const [receipt, setReceipt] = useState('')
   const [busy, lock] = useState(false)
   const [error, warn] = useState('')
   const [notice, tell] = useState('')
@@ -107,9 +105,9 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
         .then((result) => {
           if (controller.signal.aborted) return
           setHome(result)
-          if (!result.member && !result.email) {
+          if (!result.member && !result.verified) {
+            setReceipt('')
             setThread(undefined)
-            write(false)
           }
         })
         .catch(() => {
@@ -132,13 +130,13 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
     return () => clearTimeout(timer)
   }, [home?.remaining])
   useEffect(() => {
-    if (!home || writing || thread || busy || (!home.member && !home.email)) return
+    if (!home || writing || thread || busy || (!home.member && !home.verified)) return
     const timer = setInterval(() => {
       if (!document.hidden) void refresh(inbox).catch(() => {})
     }, 30000)
     return () => clearInterval(timer)
   }, [home, writing, thread, busy, refresh, inbox])
-  const guest = home && !home.member && !home.email
+  const guest = home && !home.member && !home.verified
   const items = home?.items.filter((t) => !filter || t.status === filter) ?? []
   async function open(id: string) {
     const detail = await api('/' + id + '/open' + suffix, {})
@@ -184,107 +182,78 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
           </Link>
         </nav>
       )}
-      {home && !home.mail && !guest && (
-        <p className="help-note">
-          이메일 알림을 준비 중이에요. 문의 답변은 이 페이지에서 확인해 주세요.
-        </p>
-      )}
-      {guest && !home.mail && (
-        <section className="support-panel">
-          <h2>비회원 이메일 문의</h2>
+      {receipt && (
+        <section className="support-panel" role="status">
+          <h2>문의 확인 코드를 저장해 주세요</h2>
           <p>
-            로그인에 문제가 있다면 운영자에게 직접 이메일을 보내 주세요. 비밀번호와 인증번호는 적지
-            마세요.
+            이 코드는 한 번만 표시돼요. 코드를 가진 사람은 문의와 사진을 볼 수 있으니 공유하지
+            마세요. 분실하면 복구할 수 없어요.
           </p>
-          {contact ? (
-            <a
-              className="support-login"
-              href={'mailto:' + contact + '?subject=' + encodeURIComponent('[AX³] 서비스 문의')}
-            >
-              이메일 보내기 · {contact} ↗
-            </a>
-          ) : (
-            <Link href="/privacy">운영자 연락처 확인 →</Link>
-          )}
-          <Link className="support-login" href="/login">
-            Google 계정으로 로그인하기 →
-          </Link>
+          <code className="block select-all break-all py-3">{receipt}</code>
+          <button
+            onClick={() =>
+              void act(async () => {
+                await navigator.clipboard.writeText(receipt)
+                tell('확인 코드를 복사했어요.')
+              })
+            }
+          >
+            코드 복사
+          </button>
+          <button className="quiet" onClick={() => setReceipt('')}>
+            저장했어요 · 코드 숨기기
+          </button>
         </section>
       )}
-      {guest && home.mail && (
+      {guest && !writing && !thread && (
         <section className="support-panel">
-          <h2>비회원 이메일 인증</h2>
+          <h2>비회원 문의</h2>
           <p>
-            로그인 없이 문의를 남기거나 이전 비회원 문의를 확인할 수 있어요. 인증은 30분 동안
-            유지돼요.
+            로그인 없이 문의할 수 있어요. 접수 후 표시되는 확인 코드로 이곳에서 답변을 확인해
+            주세요.
           </p>
+          <button
+            onClick={() => {
+              write(true)
+              warn('')
+            }}
+            disabled={busy}
+          >
+            <MessageSquarePlus />새 문의 작성
+          </button>
           <form
             onSubmit={(e) => {
               e.preventDefault()
+              const code = new FormData(e.currentTarget).get('code')
               void act(async () => {
-                await api('/code', { email })
-                setSent(true)
-                tell('인증번호를 보냈어요. 10분 안에 입력해 주세요.')
+                await api('/lookup', { code })
+                await refresh(false)
               })
             }}
           >
             <label>
-              이메일
+              기존 문의 확인 코드
               <input
-                type="email"
+                name="code"
                 required
-                placeholder="name@example.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                  setSent(false)
-                }}
+                maxLength={80}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="접수할 때 받은 코드"
               />
             </label>
-            <label className="consent">
-              <input required type="checkbox" />
-              인증 메일 발송을 위해 이메일 주소를 Resend로 전송하는 데 동의합니다.
-            </label>
-            <button disabled={busy || !home.mail}>
-              <Mail />
-              {sent ? '인증번호 다시 보내기' : '인증번호 받기'}
-            </button>
+            <button disabled={busy}>내 문의 확인</button>
           </form>
-          {sent && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                const code = new FormData(e.currentTarget).get('code')
-                void act(async () => {
-                  await api('/verify', { code })
-                  await refresh(false)
-                })
-              }}
-            >
-              <label>
-                인증번호
-                <input
-                  name="code"
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  required
-                  pattern="[0-9]{6}"
-                  placeholder="숫자 6자리"
-                />
-              </label>
-              <button disabled={busy}>인증하고 문의함 열기</button>
-            </form>
-          )}
           <Link className="support-login" href="/login">
-            Google 계정으로 로그인하기 →
+            회원으로 로그인하기 →
           </Link>
         </section>
       )}
-      {home && !guest && (
+      {home && (!guest || writing || thread) && (
         <>
-          {!home.member && (
+          {!home.member && home.verified && (
             <div className="support-tools">
-              {home.email}
+              비회원 문의 · 30분간 열람 가능
               <button
                 className="quiet"
                 disabled={busy}
@@ -295,7 +264,7 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
                   })
                 }
               >
-                인증 종료
+                열람 종료
               </button>
             </div>
           )}
@@ -335,6 +304,7 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
                   <button
                     disabled={busy}
                     onClick={() => {
+                      setReceipt('')
                       write(true)
                       tell('')
                       warn('')
@@ -388,6 +358,10 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
                     consent: data.has('consent'),
                   })
                   write(false)
+                  if (ticket.receipt) {
+                    setReceipt(ticket.receipt)
+                    await refresh(false)
+                  }
                   tell('문의가 접수됐어요.')
                   await open(ticket.id)
                 })
@@ -416,19 +390,6 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
                   />
                 </label>
               </div>
-              {home.mail && (
-                <label>
-                  답변 알림 이메일
-                  <input
-                    name="email"
-                    required
-                    type="email"
-                    maxLength={254}
-                    defaultValue={home.email}
-                    readOnly={!home.member}
-                  />
-                </label>
-              )}
               <label>
                 문의 유형
                 <select name="category">
@@ -458,8 +419,8 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
               <p>개인정보를 가린 JPG·PNG·WebP 1장, 최대 3MB</p>
               <label className="consent">
                 <input required type="checkbox" name="consent" />
-                문의 처리 및 알림을 위해 이름·트랙{home.mail ? '·이메일' : ''}·문의 내용과 첨부
-                사진을 마지막 활동 후 90일간 보관하는 데 동의합니다.{' '}
+                문의 처리 및 알림을 위해 이름·트랙·문의 내용과 첨부 사진을 마지막 활동 후 90일간
+                보관하는 데 동의합니다.{' '}
                 <Link href="/privacy" target="_blank">
                   개인정보 처리방침 ↗
                 </Link>
@@ -474,7 +435,7 @@ function Support({ inbox, contact }: { inbox: boolean; contact?: string }) {
               </small>
               <h2>{thread.title}</h2>
               <p>
-                {thread.name} {thread.track} {thread.email && '· ' + thread.email}
+                {thread.name} {thread.track} {thread.guest && '· 비회원'}
               </p>
               {thread.posts.map((p, i) => (
                 <article key={i} data-staff={p.staff}>

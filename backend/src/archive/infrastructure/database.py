@@ -38,7 +38,13 @@ def ensure_schema(connection):
     Base.metadata.create_all(connection)
     if connection.dialect.name == "postgresql":
         # Only the backend table owner needs access, including on Supabase.
-        for table in ("inquiries", "inquiry_posts", "inquiry_access", "inquiry_mail"):
+        for table in (
+            "inquiries",
+            "inquiry_posts",
+            "inquiry_access",
+            "inquiry_mail",
+            "inquiry_receipts",
+        ):
             connection.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
             connection.execute(text(f"REVOKE ALL ON {table} FROM PUBLIC"))
         for role in ("anon", "authenticated"):
@@ -47,7 +53,7 @@ def ensure_schema(connection):
             ):
                 connection.execute(
                     text(
-                        f"REVOKE ALL ON inquiries, inquiry_posts, inquiry_access, inquiry_mail FROM {role}"
+                        f"REVOKE ALL ON inquiries, inquiry_posts, inquiry_access, inquiry_mail, inquiry_receipts FROM {role}"
                     )
                 )
     if connection.scalar(select(Topic.id).limit(1)) is None:

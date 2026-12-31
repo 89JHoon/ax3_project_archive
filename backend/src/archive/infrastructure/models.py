@@ -202,3 +202,13 @@ class InquiryMail(Base):
     staff = Column(Boolean, nullable=False)
     attempts = Column(Integer, nullable=False, default=0)
     due = Column(Integer, nullable=False)
+
+
+class InquiryReceipt(Base):
+    __tablename__ = "inquiry_receipts"
+    key = Column(String(64), primary_key=True)
+    inquiry = Column(
+        ForeignKey("inquiries.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Permanent receipt until ticket deletion, or a short-lived browser session.
+    expires = Column(Integer, index=True)

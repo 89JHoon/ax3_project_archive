@@ -9,6 +9,7 @@ from ..infrastructure.models import (
     Inquiry,
     InquiryMail,
     InquiryPost,
+    InquiryReceipt,
     Like,
     LoginSession,
     MemberEvent,
@@ -33,6 +34,9 @@ async def purge_expired(db):
             .with_for_update()
         )
     )
+    await db.execute(
+        delete(InquiryReceipt).where(InquiryReceipt.expires <= int(time()))
+    )
     stale = list(
         await db.scalars(
             select(Inquiry.id)
@@ -44,7 +48,7 @@ async def purge_expired(db):
         )
     )
     if stale:
-        for model in (InquiryPost, InquiryMail):
+        for model in (InquiryPost, InquiryMail, InquiryReceipt):
             await db.execute(delete(model).where(model.inquiry.in_(stale)))
         await db.execute(delete(Inquiry).where(Inquiry.id.in_(stale)))
     if not expired:
