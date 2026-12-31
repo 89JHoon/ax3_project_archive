@@ -1,4 +1,5 @@
 'use client'
+import SupportLink from '../SupportLink'
 import { intro } from '../intro'
 import ProfileFields from '../ProfileFields'
 import { type Topic, projectTopic, topicLabel } from '../topics'
@@ -667,6 +668,7 @@ export default function Admin() {
                 ? '최고 관리자'
                 : '관리자'}
         </strong>
+        {scope === 'root' && !token && <SupportLink admin />}
         <Link className="ml-auto text-sm" href="/">
           아카이브 보기 ↗
         </Link>

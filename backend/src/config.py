@@ -20,6 +20,11 @@ class Settings:
     production: bool = False
     initial_root_id: str = field(default="", repr=False)
 
+    resend_api_key: str = field(default="", repr=False)
+    support_from: str = ""
+    support_to: str = ""
+    support_origin: str = ""
+
     @classmethod
     def load(cls):
         env = {**dotenv_values(ROOT / ".env"), **os.environ}
@@ -66,4 +71,8 @@ class Settings:
             env.get("GOOGLE_CLIENT_ID") or "",
             production,
             env.get("INITIAL_ROOT_MEMBER_ID") or "",
+            env.get("RESEND_API_KEY") or "",
+            env.get("SUPPORT_FROM") or "",
+            env.get("SUPPORT_TO") or "",
+            (env.get("SUPPORT_ORIGIN") or "").rstrip("/"),
         )

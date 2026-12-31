@@ -173,6 +173,8 @@ async def login(
         raise HTTPException(401, "Google 인증을 확인하지 못했어요.") from exc
     value, ttl, ready = await svc.login(subject, request.cookies.get(SESSION, ""))
     response.delete_cookie(NONCE)
+    response.delete_cookie("ax_support")
+    response.delete_cookie("ax_support_check")
     set_cookie(request, response, SESSION, value, ttl)
     return {"ready": ready}
 
@@ -248,6 +250,8 @@ async def withdraw(
     if status != 204:
         raise HTTPException(status)
     response.delete_cookie(SESSION)
+    response.delete_cookie("ax_support")
+    response.delete_cookie("ax_support_check")
 
 
 @router.post("/auth/logout")
@@ -256,6 +260,8 @@ async def logout(
 ):
     await svc.logout(request.cookies.get(SESSION, ""))
     response.delete_cookie(SESSION)
+    response.delete_cookie("ax_support")
+    response.delete_cookie("ax_support_check")
     return True
 
 

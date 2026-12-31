@@ -38,6 +38,20 @@ class PostgresTest(unittest.TestCase):
             pid = result.json()
             url = f"/participate/{pid}"
             enroll(client, "테스터")
+            inquiry = client.post(
+                "/support",
+                json={
+                    "email": "student@example.com",
+                    "category": "기타",
+                    "title": "테스트",
+                    "body": "내용",
+                    "consent": True,
+                },
+            )
+            inquiry.raise_for_status()
+            self.assertEqual(
+                client.get("/support").json()["items"][0]["id"], inquiry.json()["id"]
+            )
             client.post(url, json={"name": "테스터", "like": True}).raise_for_status()
             client.post(
                 url, json={"body": "응원합니다", "category": "cheer"}
